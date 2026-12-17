@@ -14,7 +14,7 @@ from sqlalchemy import delete, select
 from gst_copilot.config import get_settings
 from gst_copilot.db.models import LegalDocument, ProvisionVersion
 from gst_copilot.db.qdrant_store import DENSE_VECTOR_NAME, SPARSE_VECTOR_NAME, QdrantHybridStore
-from gst_copilot.db.session import get_session_factory
+from gst_copilot.db.session import tenant_session
 from gst_copilot.ingestion.embedder import get_embedder
 from gst_copilot.ingestion.legal_chunker import LegalPDFChunker
 
@@ -47,6 +47,7 @@ async def ingest_pdf(
     issue_date: date | None = None,
     source_url: str | None = None,
     replace_existing: bool = False,
+    tenant_id: str = "public",
 ) -> int:
     """Parse, deduplicate, embed, and persist a GST legal PDF into Postgres and Qdrant."""
     get_settings()
@@ -54,9 +55,8 @@ async def ingest_pdf(
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
     file_sha = compute_sha256(pdf_path)
-    session_factory = get_session_factory()
 
-    async with session_factory() as session:
+    async with tenant_session(tenant_id) as session:
         existing = await session.scalar(
             select(LegalDocument).where(
                 (LegalDocument.sha256 == file_sha) | (LegalDocument.doc_id == doc_id)
@@ -67,7 +67,6 @@ async def ingest_pdf(
                 print(f"[SKIP] Already ingested sha256={file_sha[:12]} doc_id={existing.doc_id}")
                 return 0
             await session.execute(delete(LegalDocument).where(LegalDocument.doc_id == doc_id))
-            await session.commit()
 
     if replace_existing:
         qdrant_cleanup = QdrantHybridStore()
@@ -129,6 +128,7 @@ async def ingest_pdf(
                         ),
                     },
                     payload={
+                        "tenant_id": tenant_id,
                         "chunk_id": chunk.chunk_id,
                         "doc_id": doc_id,
                         "doc_type": chunk.doc_type,
@@ -151,9 +151,10 @@ async def ingest_pdf(
     finally:
         await qdrant.close()
 
-    async with session_factory() as session:
+    async with tenant_session(tenant_id) as session:
         doc_row = LegalDocument(
             doc_id=doc_id,
+            tenant_id=tenant_id,
             doc_type=doc_type,
             doc_number=doc_number,
             title=title,
@@ -169,6 +170,7 @@ async def ingest_pdf(
         for chunk in chunks:
             session.add(
                 ProvisionVersion(
+                    tenant_id=tenant_id,
                     doc_id=doc_id,
                     act_or_rule=chunk.act_or_rule,
                     citation_key=chunk.citation_key,
@@ -217,6 +219,7 @@ def _cli() -> None:
     )
     parser.add_argument("--effective-from", required=True, help="YYYY-MM-DD")
     parser.add_argument("--effective-to", default=None, help="Optional YYYY-MM-DD")
+    parser.add_argument("--tenant-id", default="public", help="Tenant namespace")
     parser.add_argument(
         "--replace",
         action="store_true",
@@ -238,6 +241,7 @@ def _cli() -> None:
             effective_from=eff_from,
             effective_to=eff_to,
             replace_existing=args.replace,
+            tenant_id=args.tenant_id,
         )
     )
 

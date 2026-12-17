@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     )
     gcp_project_id: str = Field(default="")
     gcp_location: str = Field(default="asia-south1")
+    max_llm_calls_per_day: int = Field(default=100, ge=0, le=100000)
+
+    # Multi-tenant auth & security
+    auth_required: bool = Field(default=False)
+    jwt_secret: str = Field(default="dev-gst-copilot-change-in-production")
 
     def resolve_credentials_path(self) -> Path | None:
         """Locate the GCP service account JSON file via config, env, or credentials/ dir."""

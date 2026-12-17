@@ -65,6 +65,7 @@ class QdrantHybridStore:
             )
 
         index_specs: list[tuple[str, models.PayloadSchemaType]] = [
+            ("tenant_id", models.PayloadSchemaType.KEYWORD),
             ("doc_type", models.PayloadSchemaType.KEYWORD),
             ("citation_key", models.PayloadSchemaType.KEYWORD),
             ("is_current", models.PayloadSchemaType.BOOL),
@@ -109,13 +110,46 @@ class QdrantHybridStore:
             wait=True,
         )
 
+    async def backfill_public_tenant(self) -> None:
+        """Tag existing Qdrant points missing tenant_id as 'public' without re-embedding."""
+        await self.ensure_collection()
+        offset = None
+        while True:
+            points, next_offset = await self.client.scroll(
+                collection_name=self.collection_name,
+                limit=256,
+                offset=offset,
+                with_payload=["tenant_id"],
+                with_vectors=False,
+            )
+            missing = [
+                p.id for p in points if not (p.payload or {}).get("tenant_id")
+            ]
+            if missing:
+                await self.client.set_payload(
+                    collection_name=self.collection_name,
+                    payload={"tenant_id": "public"},
+                    points=missing,
+                    wait=True,
+                )
+            if next_offset is None:
+                break
+            offset = next_offset
+
     @staticmethod
     def _build_filter(
         target_date_int: int | None,
         doc_types: list[str] | None,
         citation_keys: list[str] | None,
+        tenant_id: str = "public",
     ) -> models.Filter | None:
-        must_conditions: list[models.Condition] = []
+        allowed_tenants = ["public"] if tenant_id == "public" else ["public", tenant_id]
+        must_conditions: list[models.Condition] = [
+            models.FieldCondition(
+                key="tenant_id",
+                match=models.MatchAny(any=allowed_tenants),
+            )
+        ]
 
         if target_date_int is not None:
             must_conditions.append(
@@ -162,9 +196,10 @@ class QdrantHybridStore:
         doc_types: list[str] | None = None,
         citation_keys: list[str] | None = None,
         limit: int = 15,
+        tenant_id: str = "public",
     ) -> list[HybridSearchHit]:
         """Run dense-only vector search (used as baseline in retrieval ablations)."""
-        query_filter = self._build_filter(target_date_int, doc_types, citation_keys)
+        query_filter = self._build_filter(target_date_int, doc_types, citation_keys, tenant_id)
         response = await self.client.query_points(
             collection_name=self.collection_name,
             query=dense_vector,
@@ -191,9 +226,10 @@ class QdrantHybridStore:
         doc_types: list[str] | None = None,
         citation_keys: list[str] | None = None,
         limit: int = 30,
+        tenant_id: str = "public",
     ) -> list[HybridSearchHit]:
         """Run Qdrant RRF fusion over dense + BM25 sparse vectors with temporal filter."""
-        query_filter = self._build_filter(target_date_int, doc_types, citation_keys)
+        query_filter = self._build_filter(target_date_int, doc_types, citation_keys, tenant_id)
         prefetch_limit = max(limit * 2, 40)
 
         response = await self.client.query_points(

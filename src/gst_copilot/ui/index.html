@@ -46,15 +46,17 @@
       flex-wrap: wrap;
       align-items: center;
     }
-    .search-bar input {
-      flex: 1;
-      min-width: 280px;
+    .search-bar input, .search-bar select {
       padding: 9px 12px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       font-size: 13.5px;
+    }
+    .search-bar input {
+      flex: 1;
+      min-width: 260px;
     }
     .search-bar button.primary {
       padding: 9px 16px;
@@ -205,23 +207,58 @@
       <div class="sub">Bitemporal Hybrid Search + Deterministic Citation Grounding + PDF Bounding Boxes</div>
     </div>
     <div style="display:flex; gap:10px; align-items:center;">
+      <select id="tenantSelect" class="pill" onchange="refreshTenantToken()" title="Multi-tenant JWT workspace">
+        <option value="public">Tenant: public</option>
+        <option value="firm_sharma_ca">Tenant: firm_sharma_ca</option>
+        <option value="firm_mehta_tax">Tenant: firm_mehta_tax</option>
+      </select>
+      <button class="pill" id="tabResearch" style="border-color:var(--accent);color:var(--text);" onclick="switchTab('research')">Research Copilot</button>
+      <button class="pill" id="tabScn" onclick="switchTab('scn')">SCN / DRC-01 Analyzer</button>
+      <button class="pill" id="tabVault" onclick="switchTab('vault')">Firm Vault (RLS)</button>
       <span class="pill" onclick="showMetrics()">Telemetry (/metrics)</span>
       <div id="statusBadge" class="sub">Ready</div>
     </div>
   </header>
 
-  <div class="search-bar">
-    <input id="queryInput" type="text" placeholder="Ask a GST question (e.g., Rule 86B restrictions, Section 16(2)(aa), IGST Section 13)..." />
+  <div class="search-bar" id="researchBar">
+    <input id="queryInput" type="text" placeholder="Ask a GST question (e.g., Rule 86B, Sec 74A, Sec 128A, ISD Sec 20)..." />
+    <select id="asOfSelect" title="Point-in-time law filter">
+      <option value="">Current Law (2026)</option>
+      <option value="2025-03-31">FY 2024-25 (31-03-2025)</option>
+      <option value="2024-03-31">FY 2023-24 (31-03-2024)</option>
+      <option value="2022-03-31">FY 2021-22 (31-03-2022)</option>
+    </select>
     <button class="primary" onclick="runAsk()">Verify &amp; Answer</button>
     <span class="pill" onclick="quickAsk('What are the restrictions under Rule 86B on electronic credit ledger?')">Rule 86B</span>
-    <span class="pill" onclick="quickAsk('What does Section 16(2)(aa) require for ITC invoice matching?')">Sec 16(2)(aa)</span>
-    <span class="pill" onclick="quickAsk('When is input tax credit blocked for motor vehicles under Section 17(5)?')">Sec 17(5)</span>
-    <span class="pill" onclick="quickAsk('What is the place of supply of services under IGST Section 13?')">IGST Sec 13</span>
+    <span class="pill" onclick="quickAsk('What is the time limit under Section 74A for issuing show cause notice?')">Sec 74A</span>
+    <span class="pill" onclick="quickAsk('What is the GST amnesty scheme under Section 128A and Rule 164?')">Sec 128A</span>
+    <span class="pill" onclick="quickAsk('Is Input Service Distributor registration mandatory under Section 20?')">ISD Sec 20</span>
+    <span class="pill" onclick="quickAsk('How does IMS affect ITC under Section 38?')">IMS Sec 38</span>
+  </div>
+
+  <div class="search-bar" id="scnBar" style="display:none; align-items:stretch;">
+    <input id="scnFileInput" type="file" accept="application/pdf" style="max-width:240px;" />
+    <input id="scnTextInput" type="text" placeholder="Or paste GST DRC-01 / ASMT-10 notice text (PII redacted locally before Vertex AI)..." />
+    <button class="primary" onclick="runScnAnalyze()">Analyze Notice &amp; Draft Reply</button>
+    <button class="pill" id="exportDocxBtn" style="display:none;border-color:var(--green);color:#86efac;" onclick="exportScnDocx()">Download .docx Reply</button>
+    <span class="pill" onclick="loadSampleScn()">Load Sample DRC-01 (FY 2019-20)</span>
+  </div>
+
+  <div class="search-bar" id="vaultBar" style="display:none; align-items:center;">
+    <input id="vaultFileInput" type="file" accept="application/pdf" style="max-width:240px;" />
+    <input id="vaultTitleInput" type="text" placeholder="Private Memo / Playbook Title (isolated to selected Tenant)..." />
+    <button class="primary" onclick="uploadTenantPdf()">Upload to Tenant Vault</button>
+    <span class="pill" onclick="loadTenantDocs()">List Visible Docs (RLS)</span>
   </div>
 
   <div class="split">
     <div class="pane">
       <div id="latencyStrip" class="latency-strip"></div>
+
+      <div class="card" id="scnInsightsCard" style="display:none;">
+        <h2>DPDP Redaction &amp; Statutory Notice Checks</h2>
+        <div id="scnInsightsBox" style="font-size:12.5px; line-height:1.45;"></div>
+      </div>
 
       <div class="card">
         <h2>Citation-Locked Answer</h2>
@@ -263,6 +300,28 @@
     let currentDocId = null;
     let currentPage = 1;
     let currentHighlights = [];
+    let currentJwtToken = null;
+    let lastScnPayload = null;
+
+    async function refreshTenantToken() {
+      const tid = document.getElementById("tenantSelect").value;
+      const r = await fetch("/auth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenant_id: tid }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        currentJwtToken = d.access_token;
+        document.getElementById("statusBadge").textContent = `JWT active (${tid})`;
+      }
+    }
+
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (currentJwtToken) h["Authorization"] = `Bearer ${currentJwtToken}`;
+      return h;
+    }
 
     function quickAsk(q) {
       document.getElementById("queryInput").value = q;
@@ -275,7 +334,10 @@
       if (currentDocId !== docId) {
         currentDocId = docId;
         document.getElementById("pdfTitle").textContent = "Document: " + docId;
-        currentPdf = await pdfjsLib.getDocument(`/documents/${encodeURIComponent(docId)}/pdf`).promise;
+        currentPdf = await pdfjsLib.getDocument({
+          url: `/documents/${encodeURIComponent(docId)}/pdf`,
+          httpHeaders: authHeaders(),
+        }).promise;
       }
       currentPage = Math.max(1, Math.min(pageNo, currentPdf.numPages));
       await renderCurrentPage();
@@ -400,14 +462,15 @@
     async function runAsk() {
       const query = document.getElementById("queryInput").value.trim();
       if (!query) return;
+      const asOfDate = document.getElementById("asOfSelect").value || null;
       document.getElementById("statusBadge").textContent = "Streaming retrieval...";
       document.getElementById("claimsBox").innerHTML = "";
       document.getElementById("summaryBox").textContent = "Retrieving verified GST clauses...";
 
       const resp = await fetch("/ask/stream", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, top_k: 6 }),
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ query, top_k: 6, as_of_date: asOfDate }),
       });
 
       const reader = resp.body.getReader();
@@ -452,11 +515,128 @@
       }
     }
 
+    function switchTab(mode) {
+      document.getElementById("researchBar").style.display = mode === "research" ? "flex" : "none";
+      document.getElementById("scnBar").style.display = mode === "scn" ? "flex" : "none";
+      document.getElementById("vaultBar").style.display = mode === "vault" ? "flex" : "none";
+      document.getElementById("scnInsightsCard").style.display = mode === "scn" ? "block" : "none";
+      document.getElementById("tabResearch").style.borderColor = mode === "research" ? "var(--accent)" : "var(--border)";
+      document.getElementById("tabScn").style.borderColor = mode === "scn" ? "var(--accent)" : "var(--border)";
+      document.getElementById("tabVault").style.borderColor = mode === "vault" ? "var(--accent)" : "var(--border)";
+      if (mode === "vault") loadTenantDocs();
+    }
+
+    async function uploadTenantPdf() {
+      const fi = document.getElementById("vaultFileInput");
+      if (!fi.files || !fi.files[0]) return;
+      const form = new FormData();
+      form.append("file", fi.files[0]);
+      const title = document.getElementById("vaultTitleInput").value.trim();
+      if (title) form.append("title", title);
+      document.getElementById("statusBadge").textContent = "Indexing tenant PDF...";
+      const r = await fetch("/documents/upload", { method: "POST", headers: authHeaders(), body: form });
+      const d = await r.json();
+      if (!r.ok) {
+        document.getElementById("summaryBox").textContent = d.detail || "Upload failed";
+        return;
+      }
+      document.getElementById("summaryBox").textContent =
+        `Uploaded '${d.doc_id}' (${d.chunks_indexed} clauses) strictly under tenant '${d.tenant_id}'.`;
+      document.getElementById("statusBadge").textContent = `Indexed (${d.tenant_id})`;
+      await loadTenantDocs();
+    }
+
+    async function loadTenantDocs() {
+      const r = await fetch("/documents", { headers: authHeaders() });
+      const d = await r.json();
+      const box = document.getElementById("clausesBox");
+      box.innerHTML = `<div style="margin-bottom:8px;color:var(--accent);">Visible to tenant <strong>${d.tenant_id}</strong> (${d.count} docs):</div>`;
+      (d.documents || []).slice(0, 20).forEach(doc => {
+        const div = document.createElement("div");
+        div.className = "clause-item";
+        div.innerHTML = `<span class="badge badge-cit">${doc.tenant_id}</span> <strong>${doc.title}</strong> <span style="color:var(--muted);">(${doc.doc_id})</span>`;
+        box.appendChild(div);
+      });
+    }
+
+    async function exportScnDocx() {
+      if (!lastScnPayload) return;
+      const resp = await fetch("/scn/export-docx", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(lastScnPayload),
+      });
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const meta = lastScnPayload.metadata || {};
+      a.download = `GST_Reply_${meta.form_type || "SCN"}_${meta.financial_year || "FY"}.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadSampleScn() {
+      document.getElementById("scnTextInput").value =
+        "FORM GST DRC-01 Show Cause Notice dated 15-01-2025. To: M/s Apex Engineering Works, " +
+        "GSTIN: 27AABCU9603R1ZM, PAN: AABCU9603R, Email: tax@apexeng.in, Phone: +91 9876543210. " +
+        "Notice under Section 73 read with Section 16(4) for FY 2019-20 alleging belated ITC claim " +
+        "in GSTR-3B filed in October 2021. Total Demand: Rs. 14,50,000.";
+    }
+
+    async function runScnAnalyze() {
+      const fileInput = document.getElementById("scnFileInput");
+      const textVal = document.getElementById("scnTextInput").value.trim();
+      const form = new FormData();
+      if (fileInput.files && fileInput.files[0]) form.append("file", fileInput.files[0]);
+      if (textVal) form.append("notice_text", textVal);
+      if (!fileInput.files.length && !textVal) return;
+
+      document.getElementById("statusBadge").textContent = "Redacting PII & checking statutes...";
+      document.getElementById("claimsBox").innerHTML = "";
+      document.getElementById("summaryBox").textContent = "Running DPDP redaction + bitemporal retrieval...";
+
+      const resp = await fetch("/scn/analyze", { method: "POST", headers: authHeaders(), body: form });
+      const data = await resp.json();
+      if (!resp.ok) {
+        document.getElementById("summaryBox").textContent = data.detail || "SCN analysis failed";
+        return;
+      }
+
+      lastScnPayload = data;
+      document.getElementById("exportDocxBtn").style.display = "inline-block";
+
+      renderLatencies(data.latency_ms, false, "miss", null, "scn_bitemporal");
+      renderClauses(data.clauses || []);
+      renderAnswer(data);
+      if (data.clauses && data.clauses.length) {
+        loadPdfPage(data.clauses[0].doc_id, data.clauses[0].page_no, data.clauses[0].bboxes);
+      }
+
+      const red = data.redaction || {};
+      const meta = data.metadata || {};
+      const checksHtml = (meta.statutory_checks || []).map(c =>
+        `<div style="margin-top:6px;padding:6px 8px;border-radius:4px;background:rgba(15,23,42,0.7);border-left:3px solid ${c.severity === 'relief' ? 'var(--green)' : 'var(--amber)'};">` +
+        `<strong>[${c.code}] ${c.title}</strong><div style="color:var(--muted);font-size:12px;">${c.explanation}</div></div>`
+      ).join("");
+
+      document.getElementById("scnInsightsBox").innerHTML =
+        `<div><span class="badge badge-ok">PII Masked Locally: ${red.total_redacted || 0}</span>` +
+        `<span class="badge badge-cit">${meta.form_type || "NOTICE"} • FY ${meta.financial_year || "N/A"}</span>` +
+        `<span class="badge badge-amend">Invoked: ${(meta.invoked_citations || []).join(", ") || "General"}</span></div>` +
+        `<div style="margin-top:6px;font-size:11.5px;color:var(--muted);">Redacted counts: ${JSON.stringify(red.counts || {})}</div>` +
+        checksHtml;
+
+      document.getElementById("statusBadge").textContent = `Model: ${data.model_used}`;
+    }
+
     async function showMetrics() {
-      const r = await fetch("/metrics");
+      const r = await fetch("/metrics", { headers: authHeaders() });
       const m = await r.json();
       document.getElementById("summaryBox").textContent =
-        `Requests: ${m.requests_recorded} | Cache Hit Rate: ${Math.round(m.cache_hit_rate * 100)}% ` +
+        `Tenant: ${m.tenant_id || "public"} | Requests: ${m.requests_recorded} | ` +
+        `Cache Hit Rate: ${Math.round(m.cache_hit_rate * 100)}% ` +
         `(exact=${m.cache_breakdown.exact}, semantic=${m.cache_breakdown.semantic}, miss=${m.cache_breakdown.miss}) | ` +
         `Total p50=${m.total_p50_ms}ms p95=${m.total_p95_ms}ms | Avg Grounded Ratio=${m.avg_grounded_ratio}`;
     }

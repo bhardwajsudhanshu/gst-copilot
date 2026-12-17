@@ -1,0 +1,10 @@
+.venv/
+.cache/
+data/
+credentials/*.json
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

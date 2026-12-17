@@ -17,7 +17,7 @@ from sqlalchemy import select
 from gst_copilot.config import get_settings
 from gst_copilot.db.models import AmendmentEdge, QueryAuditLog
 from gst_copilot.db.qdrant_store import QdrantHybridStore
-from gst_copilot.db.session import get_session_factory
+from gst_copilot.db.session import get_session_factory, tenant_session
 from gst_copilot.ingestion.embedder import get_embedder
 from gst_copilot.retrieval.semantic_cache import SemanticQueryCache
 
@@ -133,10 +133,12 @@ class GSTHybridSearcher:
         self.qdrant = QdrantHybridStore()
 
     @staticmethod
-    def _cache_key(query: str, target_date_int: int | None, top_k: int) -> str:
-        norm = f"{query.strip().lower()}|{target_date_int or 'current'}|{top_k}"
+    def _cache_key(
+        query: str, target_date_int: int | None, top_k: int, tenant_id: str = "public"
+    ) -> str:
+        norm = f"{tenant_id}|{query.strip().lower()}|{target_date_int or 'current'}|{top_k}"
         digest = hashlib.sha256(norm.encode("utf-8")).hexdigest()[:24]
-        return f"gst:search:v1:{digest}"
+        return f"gst:search:v1:{tenant_id}:{digest}"
 
     async def _fetch_amendment_edges(
         self, citation_keys: list[str]
@@ -172,12 +174,13 @@ class GSTHybridSearcher:
         cache_hit: bool,
         chunk_ids: list[str],
         latency_ms: dict[str, float],
+        tenant_id: str = "public",
     ) -> None:
-        """Persist immutable query audit trail asynchronously."""
-        factory = get_session_factory()
-        async with factory() as session:
+        """Persist immutable query audit trail asynchronously under tenant RLS scope."""
+        async with tenant_session(tenant_id) as session:
             session.add(
                 QueryAuditLog(
+                    tenant_id=tenant_id,
                     query_text=query,
                     target_date_int=target_date_int,
                     cache_hit=cache_hit,
@@ -186,7 +189,6 @@ class GSTHybridSearcher:
                     model_used="retrieval_only",
                 )
             )
-            await session.commit()
 
     async def search(
         self,
@@ -194,6 +196,8 @@ class GSTHybridSearcher:
         top_k: int = 6,
         mode: str = "adaptive",
         use_cache: bool = True,
+        as_of_date_int: int | None = None,
+        tenant_id: str = "public",
     ) -> SearchResponse:
         """Execute full retrieval pipeline with adaptive routing and exact/semantic caching."""
         t0 = time.perf_counter()
@@ -202,6 +206,8 @@ class GSTHybridSearcher:
         with tracer.start_as_current_span("gst.search") as span:
             t_route = time.perf_counter()
             parsed = parse_gst_query(query)
+            if as_of_date_int is not None:
+                parsed.target_date_int = as_of_date_int
             latency["router_ms"] = round((time.perf_counter() - t_route) * 1000, 2)
 
             if mode == "adaptive":
@@ -221,7 +227,7 @@ class GSTHybridSearcher:
                 "adaptive",
                 "hybrid_rerank",
             )
-            cache_key = self._cache_key(query, parsed.target_date_int, top_k)
+            cache_key = self._cache_key(query, parsed.target_date_int, top_k, tenant_id)
             if cache_eligible and self.redis is not None:
                 t_cache = time.perf_counter()
                 cached_raw = await self.redis.get(cache_key)
@@ -236,6 +242,7 @@ class GSTHybridSearcher:
                         cache_hit=True,
                         chunk_ids=[c.chunk_id for c in clauses],
                         latency_ms=latency,
+                        tenant_id=tenant_id,
                     )
                     return SearchResponse(
                         query=query,
@@ -259,6 +266,7 @@ class GSTHybridSearcher:
                     target_date_int=parsed.target_date_int,
                     citation_keys=parsed.citation_keys,
                     top_k=top_k,
+                    tenant_id=tenant_id,
                 )
                 latency["sem_cache_ms"] = round((time.perf_counter() - t_sem) * 1000, 2)
                 if sem_clauses is not None:
@@ -270,6 +278,7 @@ class GSTHybridSearcher:
                         cache_hit=True,
                         chunk_ids=[c.chunk_id for c in clauses],
                         latency_ms=latency,
+                        tenant_id=tenant_id,
                     )
                     return SearchResponse(
                         query=query,
@@ -292,6 +301,7 @@ class GSTHybridSearcher:
                     target_date_int=parsed.target_date_int,
                     citation_keys=parsed.citation_keys or None,
                     limit=candidate_limit,
+                    tenant_id=tenant_id,
                 )
                 if not candidates and parsed.citation_keys:
                     candidates = await self.qdrant.dense_search(
@@ -299,6 +309,7 @@ class GSTHybridSearcher:
                         target_date_int=parsed.target_date_int,
                         citation_keys=None,
                         limit=candidate_limit,
+                        tenant_id=tenant_id,
                     )
             else:
                 candidates = await self.qdrant.hybrid_search(
@@ -308,6 +319,7 @@ class GSTHybridSearcher:
                     target_date_int=parsed.target_date_int,
                     citation_keys=parsed.citation_keys or None,
                     limit=candidate_limit,
+                    tenant_id=tenant_id,
                 )
                 if not candidates and parsed.citation_keys:
                     candidates = await self.qdrant.hybrid_search(
@@ -317,6 +329,7 @@ class GSTHybridSearcher:
                         target_date_int=parsed.target_date_int,
                         citation_keys=None,
                         limit=candidate_limit,
+                        tenant_id=tenant_id,
                     )
             latency["qdrant_ms"] = round((time.perf_counter() - t_qdrant) * 1000, 2)
 
@@ -395,6 +408,7 @@ class GSTHybridSearcher:
                     citation_keys=parsed.citation_keys,
                     top_k=top_k,
                     clauses=serialized,
+                    tenant_id=tenant_id,
                 )
 
             await self._record_audit_log(
@@ -403,6 +417,7 @@ class GSTHybridSearcher:
                 cache_hit=False,
                 chunk_ids=[c.chunk_id for c in clauses],
                 latency_ms=latency,
+                tenant_id=tenant_id,
             )
             return SearchResponse(
                 query=query,

@@ -1,6 +1,12 @@
-# GST Compliance Copilot (Stage 1 Foundation)
+# GST Compliance Copilot
 
-Bitemporal, citation-locked Indian GST compliance retrieval engine built for low-latency verification and zero-bloat production deployment.
+Bitemporal, multi-tenant, citation-locked Indian GST compliance copilot and Show Cause Notice (`DRC-01` / `ASMT-10`) analyzer with hybrid vector+BM25 search, local DPDP PII redaction, and side-by-side `pdf.js` bounding-box highlighting.
+
+## Documentation & Engineering Guides
+* [Project Pitch, Business & Problem-Solving Overview](docs/PROJECT_PITCH_AND_OVERVIEW.md)
+* [Technical Deep Dive & Google/Microsoft Interview Guide](docs/TECHNICAL_DEEP_DIVE_AND_INTERVIEW_GUIDE.md)
+* [Complete Step-by-Step Build Log & Changelog](docs/BUILD_LOG_AND_CHANGELOG.md)
+* Architecture Decision Records: [ADR-001](docs/adr/001-bitemporal-hybrid-architecture.md) | [ADR-002](docs/adr/002-semantic-cache-and-bitemporal-superseding.md) | [ADR-003](docs/adr/003-scn-dpdp-redaction-and-rls-tenancy.md)
 
 ## Storage & Cache Isolation (`F:` Drive Only)
 All virtual environment packages, model caches (`FASTEMBED_CACHE_PATH`, `HF_HOME`, `TORCH_HOME`), raw PDFs, and Docker bind-mounted databases (`./data/postgres`, `./data/qdrant`, `./data/redis`) are pinned to `F:`.
@@ -11,32 +17,26 @@ All virtual environment packages, model caches (`FASTEMBED_CACHE_PATH`, `HF_HOME
 cd F:\projects\gst-copilot
 .\activate_env.ps1
 
-# 1. Start PostgreSQL, Qdrant, and Redis (volumes stored under ./data on F:)
-docker compose up -d
+# 1. Start PostgreSQL (5434), Qdrant (6335), and Redis (6381)
+docker compose up -d --wait
 
-# 2. Apply bitemporal database schema
+# 2. Apply bitemporal + multi-tenant RLS migrations
 alembic upgrade head
 
-# 3. (Optional for live Gemini) Drop your GCP project service account JSON into:
+# 3. Drop your GCP project service account JSON into:
 #    F:\projects\gst-copilot\credentials\gcp-service-account.json
-#    (Uses Vertex AI asia-south1 Mumbai with no API key in .env; runs offline extractive fallback if absent)
+#    (Authenticates to Vertex AI Gemini in asia-south1 Mumbai; no API key in .env)
 
-# 4. Run unit tests
+# 4. Run full quality & unit test suite (34 tests)
+ruff check src tests
+mypy src
 pytest -v
 
-# 5. Start FastAPI server + Side-by-Side PDF UI at http://127.0.0.1:8002/
+# 5. Start FastAPI server + Side-by-Side PDF & SCN UI at http://127.0.0.1:8002/
 uvicorn gst_copilot.api.main:app --reload --port 8002
 ```
 
-## Ingest a GST PDF (Example)
-
+## Full Containerized Stack (Optional)
 ```powershell
-python -m gst_copilot.ingestion.pipeline `
-  --pdf F:\projects\gst-copilot\data\raw_pdfs\cgst_act_2017.pdf `
-  --doc-id cgst_act_2017 `
-  --doc-type cgst_act `
-  --doc-number "Act No. 12 of 2017" `
-  --title "Central Goods and Services Tax Act, 2017" `
-  --act-or-rule "CGST Act 2017" `
-  --effective-from 2017-07-01
+docker compose --profile full up --build -d
 ```

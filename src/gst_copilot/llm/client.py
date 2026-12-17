@@ -7,6 +7,7 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -133,6 +134,44 @@ class GeminiSynthesisClient:
         self._creds: service_account.Credentials | None = None
         self._creds_path: Path | None = None
         self._project_id: str = ""
+        self._mem_daily_calls: dict[str, int] = {}
+
+    async def get_daily_usage(self) -> dict[str, int]:
+        """Return today's uncached Vertex AI call count and configured daily cap."""
+        day_key = datetime.now(UTC).strftime("%Y-%m-%d")
+        redis_key = f"gst:llm_calls:{day_key}"
+        used = self._mem_daily_calls.get(day_key, 0)
+        if self.redis is not None:
+            raw = await self.redis.get(redis_key)
+            if raw is not None:
+                used = int(raw)
+        return {
+            "llm_calls_today": used,
+            "max_llm_calls_per_day": self.settings.max_llm_calls_per_day,
+        }
+
+    async def _try_consume_daily_budget(self) -> bool:
+        """Increment daily Vertex call counter; return False when MAX_LLM_CALLS_PER_DAY is hit."""
+        cap = self.settings.max_llm_calls_per_day
+        if cap <= 0:
+            return False
+        day_key = datetime.now(UTC).strftime("%Y-%m-%d")
+        redis_key = f"gst:llm_calls:{day_key}"
+
+        if self.redis is not None:
+            count = int(await self.redis.incr(redis_key))
+            if count == 1:
+                await self.redis.expire(redis_key, 172800)
+            if count > cap:
+                await self.redis.decr(redis_key)
+                return False
+            return True
+
+        current = self._mem_daily_calls.get(day_key, 0)
+        if current >= cap:
+            return False
+        self._mem_daily_calls[day_key] = current + 1
+        return True
 
     def _resolve_auth_config(self) -> tuple[Path | None, str]:
         """Find service account JSON and extract GCP project_id cleanly."""
@@ -267,12 +306,37 @@ class GeminiSynthesisClient:
 
         if raw_llm is None:
             if has_vertex and creds_path is not None:
-                context = _build_context_block(clauses)
-                raw_llm = await self._call_vertex_gemini(query, context, creds_path, project_id)
-                if self.redis is not None:
-                    await self.redis.setex(
-                        cache_key, self.settings.cache_ttl_seconds, json.dumps(raw_llm)
+                within_budget = await self._try_consume_daily_budget()
+                if within_budget:
+                    context = _build_context_block(clauses)
+                    raw_llm = await self._call_vertex_gemini(
+                        query, context, creds_path, project_id
                     )
+                    if self.redis is not None:
+                        await self.redis.setex(
+                            cache_key, self.settings.cache_ttl_seconds, json.dumps(raw_llm)
+                        )
+                else:
+                    model_label = "extractive_budget_guard"
+                    summary_fb, drafts_fb = _extractive_fallback(clauses)
+                    summary_fb = (
+                        f"[Daily Vertex Budget Cap Reached ({self.settings.max_llm_calls_per_day}"
+                        "/day) — Offline Extractive Mode] " + summary_fb.split("] ", 1)[-1]
+                    )
+                    raw_llm = {
+                        "summary": summary_fb,
+                        "insufficient_source": False,
+                        "claims": [
+                            {
+                                "statement": d.statement,
+                                "chunk_id": d.chunk_id,
+                                "citation_label": d.citation_label,
+                                "effective_date": d.effective_date,
+                                "verbatim_quote": d.verbatim_quote,
+                            }
+                            for d in drafts_fb
+                        ],
+                    }
             else:
                 summary_fb, drafts_fb = _extractive_fallback(clauses)
                 raw_llm = {
@@ -318,6 +382,25 @@ class GeminiSynthesisClient:
             verify_ms=verify_ms,
             llm_cache_hit=llm_cache_hit,
         )
+
+    async def draft_scn_reply(
+        self,
+        redacted_notice: str,
+        statutory_summary: str,
+        clauses: list[RetrievedClause],
+    ) -> SynthesisResult:
+        """Draft a citation-locked reply to a redacted GST Show Cause Notice."""
+        prompt = (
+            "Draft a structured legal reply and defense analysis for the following REDACTED "
+            "Indian GST Show Cause Notice / Audit Intimation. Use ONLY the provided verified "
+            "statutory clauses. Include preliminary objections (limitation / amnesty / "
+            "retrospective relief if applicable), merits submissions, and prayer in `summary`, "
+            "and ground every statutory point in `claims` with exact `chunk_id` and "
+            "`verbatim_quote`.\n\n"
+            f"Deterministic Statutory Checks:\n{statutory_summary}\n\n"
+            f"Redacted Notice Excerpt:\n{redacted_notice[:3500]}"
+        )
+        return await self.synthesize_and_verify(query=prompt, clauses=clauses)
 
     async def close(self) -> None:
         """Close underlying async HTTP client."""

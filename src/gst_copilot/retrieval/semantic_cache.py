@@ -39,10 +39,11 @@ class SemanticQueryCache:
         target_date_int: int | None,
         citation_keys: list[str],
         top_k: int,
+        tenant_id: str = "public",
     ) -> str:
-        # Guardrail: never match Section 16 queries against cached Section 17 queries
+        # Guardrail: partition by tenant_id, target date, and citations to prevent leakage
         cits = ",".join(sorted(citation_keys)) if citation_keys else "none"
-        return f"gst:semcache:v1:{target_date_int or 'current'}:{cits}:{top_k}"
+        return f"gst:semcache:v1:{tenant_id}:{target_date_int or 'current'}:{cits}:{top_k}"
 
     async def lookup(
         self,
@@ -50,12 +51,13 @@ class SemanticQueryCache:
         target_date_int: int | None,
         citation_keys: list[str],
         top_k: int,
+        tenant_id: str = "public",
     ) -> tuple[list[dict[str, Any]] | None, float]:
         """Return cached clauses if cosine >= threshold inside the matching legal scope."""
         if self.redis is None or not dense_vector:
             return None, 0.0
 
-        bucket = self._bucket_key(target_date_int, citation_keys, top_k)
+        bucket = self._bucket_key(target_date_int, citation_keys, top_k, tenant_id)
         raw_items = await self.redis.lrange(bucket, 0, self.max_entries_per_bucket - 1)
         if not raw_items:
             return None, 0.0
@@ -77,11 +79,12 @@ class SemanticQueryCache:
         citation_keys: list[str],
         top_k: int,
         clauses: list[dict[str, Any]],
+        tenant_id: str = "public",
     ) -> None:
         """Push a new query vector + clauses into the bounded Redis semantic cache."""
         if self.redis is None or not clauses or not dense_vector:
             return
-        bucket = self._bucket_key(target_date_int, citation_keys, top_k)
+        bucket = self._bucket_key(target_date_int, citation_keys, top_k, tenant_id)
         payload = json.dumps({"vec": dense_vector, "clauses": clauses})
         await self.redis.lpush(bucket, payload)
         await self.redis.ltrim(bucket, 0, self.max_entries_per_bucket - 1)

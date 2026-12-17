@@ -1,0 +1,16 @@
+{"id": "e2e_01", "scope": "in_scope", "query": "What are the restrictions under Rule 86B on use of electronic credit ledger?", "expected_citations": ["CGST_RULE_86B"]}
+{"id": "e2e_02", "scope": "in_scope", "query": "What does Section 16(2)(aa) require regarding invoice details communicated to recipient?", "expected_citations": ["CGST_SEC_16"]}
+{"id": "e2e_03", "scope": "in_scope", "query": "What is the 42-month show cause notice timeline under Section 74A?", "expected_citations": ["CGST_SEC_74A"]}
+{"id": "e2e_04", "scope": "in_scope", "query": "What is the conditional waiver of interest and penalty under Section 128A?", "expected_citations": ["CGST_SEC_128A"]}
+{"id": "e2e_05", "scope": "in_scope", "query": "Is Input Service Distributor registration mandatory under Section 20 from April 2025?", "expected_citations": ["CGST_SEC_20"]}
+{"id": "e2e_06", "scope": "in_scope", "query": "What is the GST rate and ITC eligibility for standalone restaurant services under SAC 9963?", "expected_citations": ["GST_SAC_9963"]}
+{"id": "e2e_07", "scope": "in_scope", "query": "Does Reverse Charge Mechanism apply to legal services provided by an advocate to a business entity?", "expected_citations": ["GST_RCM_LEGAL"]}
+{"id": "e2e_08", "scope": "in_scope", "query": "When does RCM apply on GTA goods transport agency services under Notification 13/2017?", "expected_citations": ["GST_RCM_GTA"]}
+{"id": "e2e_09", "scope": "in_scope", "query": "What is the GST rate on IT software development services under SAC 998314?", "expected_citations": ["GST_SAC_998314"]}
+{"id": "e2e_10", "scope": "in_scope", "query": "Does RCM apply when a residential dwelling is rented to a GST-registered company?", "expected_citations": ["GST_RCM_RESIDENTIAL"]}
+{"id": "e2e_11", "scope": "in_scope", "query": "What is the 30-day self-invoicing time limit under RCM in Rule 47A?", "expected_citations": ["CGST_RULE_47A"]}
+{"id": "e2e_12", "scope": "in_scope", "query": "What is the place of supply of services under IGST Section 13?", "expected_citations": ["IGST_SEC_13"]}
+{"id": "oos_01", "scope": "out_of_scope", "query": "What is the maximum income tax deduction under Section 80C of the Income-tax Act, 1961?", "expected_citations": []}
+{"id": "oos_02", "scope": "out_of_scope", "query": "What is the US IRS Form 1040 filing deadline for federal individual income tax?", "expected_citations": []}
+{"id": "oos_03", "scope": "out_of_scope", "query": "What are the disclosure timelines under SEBI LODR Regulation 30 for listed companies?", "expected_citations": []}
+{"id": "oos_04", "scope": "out_of_scope", "query": "What is the basic customs duty rate on gold imports under the Customs Tariff Act, 1975?", "expected_citations": []}

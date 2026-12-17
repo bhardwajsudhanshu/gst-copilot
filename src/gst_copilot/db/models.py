@@ -31,6 +31,7 @@ class LegalDocument(Base):
     __tablename__ = "legal_documents"
 
     doc_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), nullable=False, default="public", index=True)
     doc_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     doc_number: Mapped[str] = mapped_column(String(128), nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
@@ -63,6 +64,7 @@ class ProvisionVersion(Base):
     version_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+    tenant_id: Mapped[str] = mapped_column(String(64), nullable=False, default="public", index=True)
     doc_id: Mapped[str] = mapped_column(
         String(128), ForeignKey("legal_documents.doc_id", ondelete="CASCADE"), nullable=False
     )
@@ -126,6 +128,7 @@ class QueryAuditLog(Base):
     audit_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+    tenant_id: Mapped[str] = mapped_column(String(64), nullable=False, default="public", index=True)
     query_text: Mapped[str] = mapped_column(Text, nullable=False)
     target_date_int: Mapped[int] = mapped_column(Integer, nullable=False)
     cache_hit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

@@ -1,10 +1,12 @@
-"""Async SQLAlchemy engine and session management."""
+"""Async SQLAlchemy engine, session management, and PostgreSQL RLS tenant binding."""
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -32,6 +34,24 @@ def get_engine() -> AsyncEngine:
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
     """Return singleton async sessionmaker."""
     return async_sessionmaker(get_engine(), expire_on_commit=False, class_=AsyncSession)
+
+
+async def set_session_tenant(session: AsyncSession, tenant_id: str) -> None:
+    """Drop to NOBYPASSRLS role and bind session-local app.current_tenant for RLS."""
+    await session.execute(text("SET LOCAL ROLE gst_app_user"))
+    await session.execute(
+        text("SELECT set_config('app.current_tenant', :tid, true)"),
+        {"tid": tenant_id},
+    )
+
+
+@asynccontextmanager
+async def tenant_session(tenant_id: str = "public") -> AsyncIterator[AsyncSession]:
+    """Open an async session with PostgreSQL RLS tenant context bound inside transaction."""
+    factory = get_session_factory()
+    async with factory() as session, session.begin():
+        await set_session_tenant(session, tenant_id)
+        yield session
 
 
 async def get_async_session() -> AsyncIterator[AsyncSession]:

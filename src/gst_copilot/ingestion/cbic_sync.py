@@ -8,16 +8,21 @@ import hashlib
 import re
 from dataclasses import dataclass
 from datetime import date, timedelta
+from pathlib import Path
 
 import httpx
+import truststore
 from qdrant_client import models
 from sqlalchemy import func, select
 
 from gst_copilot.db.models import AmendmentEdge, LegalDocument, ProvisionVersion
 from gst_copilot.db.qdrant_store import DENSE_VECTOR_NAME, SPARSE_VECTOR_NAME, QdrantHybridStore
-from gst_copilot.db.session import get_session_factory
+from gst_copilot.db.session import tenant_session
 from gst_copilot.ingestion.embedder import get_embedder
+from gst_copilot.ingestion.pipeline import ingest_pdf
 from gst_copilot.retrieval.semantic_cache import SemanticQueryCache
+
+truststore.inject_into_ssl()
 
 CBIC_NOTIF_PAGE = "https://taxinformation.cbic.gov.in/content-page/explore-notification"
 PDF_LINK_RE = re.compile(r'href=["\']([^"\']+\.pdf[^"\']*)["\']', re.IGNORECASE)
@@ -48,20 +53,21 @@ async def apply_provision_amendment(
     relation: str = "amends",
     notes: str = "",
     local_pdf_path: str = "",
+    supersede_existing: bool = True,
+    tenant_id: str = "public",
     redis_cache: SemanticQueryCache | None = None,
 ) -> SupersedeResult:
-    """Close active provision_versions on effective_from - 1 day and index the new version."""
+    """Apply an amendment: either supersede prior active versions or insert an addendum."""
     citation_key = target_citation_key.upper()
     prev_end_date = effective_from - timedelta(days=1)
     prev_end_int = int(prev_end_date.strftime("%Y%m%d"))
     eff_from_int = int(effective_from.strftime("%Y%m%d"))
 
-    factory = get_session_factory()
     qdrant = QdrantHybridStore()
     await qdrant.ensure_collection()
 
     try:
-        async with factory() as session:
+        async with tenant_session(tenant_id) as session:
             # 1. Upsert or reuse amending LegalDocument record
             doc_sha = hashlib.sha256(
                 f"{new_doc_id}:{doc_number}:{new_clause_text}".encode()
@@ -73,6 +79,7 @@ async def apply_provision_amendment(
                 session.add(
                     LegalDocument(
                         doc_id=new_doc_id,
+                        tenant_id=tenant_id,
                         doc_type=doc_type,
                         doc_number=doc_number,
                         title=title,
@@ -93,35 +100,53 @@ async def apply_provision_amendment(
                 }
             await session.flush()
 
-            # 2. Find currently active versions of target_citation_key and close them
-            active_rows = (
-                await session.scalars(
-                    select(ProvisionVersion).where(
-                        ProvisionVersion.citation_key == citation_key,
-                        ProvisionVersion.is_current.is_(True),
-                    )
-                )
-            ).all()
-
             max_ver = await session.scalar(
                 select(func.max(ProvisionVersion.version_num)).where(
                     ProvisionVersion.citation_key == citation_key
                 )
             )
             next_version = int(max_ver or 0) + 1
-
-            superseded_chunk_ids: list[str] = []
-            for row in active_rows:
-                row.effective_to = prev_end_date
-                row.is_current = False
-                row.status = "amended"
-                row.amended_by_doc_id = new_doc_id
-                superseded_chunk_ids.append(row.chunk_id)
-
             new_chunk_id = f"{new_doc_id}_v{next_version}_{citation_key}_0001"
+
+            existing_chunk = await session.scalar(
+                select(ProvisionVersion).where(
+                    ProvisionVersion.doc_id == new_doc_id,
+                    ProvisionVersion.citation_key == citation_key,
+                )
+            )
+            if existing_chunk is not None:
+                return SupersedeResult(
+                    new_doc_id=new_doc_id,
+                    new_chunk_id=existing_chunk.chunk_id,
+                    target_citation_key=citation_key,
+                    superseded_count=0,
+                    version_num=existing_chunk.version_num,
+                    effective_from=effective_from.isoformat(),
+                )
+
+            # 2. Optionally close currently active versions of target_citation_key
+            superseded_chunk_ids: list[str] = []
+            if supersede_existing:
+                active_rows = (
+                    await session.scalars(
+                        select(ProvisionVersion).where(
+                            ProvisionVersion.citation_key == citation_key,
+                            ProvisionVersion.is_current.is_(True),
+                        )
+                    )
+                ).all()
+
+                for row in active_rows:
+                    row.effective_to = prev_end_date
+                    row.is_current = False
+                    row.status = "amended"
+                    row.amended_by_doc_id = new_doc_id
+                    superseded_chunk_ids.append(row.chunk_id)
+
             text_sha = hashlib.sha256(new_clause_text.encode("utf-8")).hexdigest()
             session.add(
                 ProvisionVersion(
+                    tenant_id=tenant_id,
                     doc_id=new_doc_id,
                     act_or_rule=act_or_rule,
                     citation_key=citation_key,
@@ -169,6 +194,7 @@ async def apply_provision_amendment(
                     ),
                 },
                 payload={
+                    "tenant_id": tenant_id,
                     "chunk_id": new_chunk_id,
                     "doc_id": new_doc_id,
                     "doc_type": doc_type,
@@ -185,7 +211,6 @@ async def apply_provision_amendment(
                 },
             )
             await qdrant.upsert_chunks([point])
-            await session.commit()
 
         if redis_cache is not None:
             await redis_cache.invalidate_all()
@@ -217,12 +242,39 @@ async def discover_cbic_pdf_links(url: str = CBIC_NOTIF_PAGE, limit: int = 20) -
         return links
 
 
+async def sync_updates_folder(
+    updates_dir: Path,
+    default_effective_from: date | None = None,
+) -> int:
+    """Ingest any dropped CBIC update PDFs inside updates_dir idempotently via SHA256."""
+    if not updates_dir.exists():
+        return 0
+    total_chunks = 0
+    eff = default_effective_from or date.today()
+    for pdf in sorted(updates_dir.glob("*.pdf")):
+        doc_id = re.sub(r"[^a-z0-9_]+", "_", pdf.stem.lower()).strip("_")[:100]
+        total_chunks += await ingest_pdf(
+            pdf_path=pdf,
+            doc_id=doc_id,
+            doc_type="notification_ct",
+            doc_number=pdf.stem,
+            title=pdf.stem.replace("_", " ").replace("-", " "),
+            act_or_rule="CGST Rules 2017",
+            effective_from=eff,
+        )
+    return total_chunks
+
+
 def _cli() -> None:
     parser = argparse.ArgumentParser(description="Apply a bitemporal GST amendment or scan CBIC.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     scan = sub.add_parser("scan-cbic", help="List PDF links from CBIC portal")
     scan.add_argument("--limit", type=int, default=15)
+
+    folder = sub.add_parser("sync-folder", help="Ingest all PDFs dropped into an updates folder")
+    folder.add_argument("--dir", type=Path, default=Path("data/raw_pdfs/updates"))
+    folder.add_argument("--effective-from", default=None, help="YYYY-MM-DD")
 
     amend = sub.add_parser("supersede", help="Supersede a provision with a new notification")
     amend.add_argument("--new-doc-id", required=True)
@@ -234,12 +286,17 @@ def _cli() -> None:
     amend.add_argument("--section-or-rule", required=True)
     amend.add_argument("--effective-from", required=True, help="YYYY-MM-DD")
     amend.add_argument("--text", required=True)
+    amend.add_argument("--append-only", action="store_true")
     args = parser.parse_args()
 
     if args.cmd == "scan-cbic":
         urls = asyncio.run(discover_cbic_pdf_links(limit=args.limit))
         for u in urls:
             print(u)
+    elif args.cmd == "sync-folder":
+        eff = date.fromisoformat(args.effective_from) if args.effective_from else None
+        cnt = asyncio.run(sync_updates_folder(args.dir, default_effective_from=eff))
+        print(f"[OK] Synced {cnt} chunks from {args.dir}")
     elif args.cmd == "supersede":
         res = asyncio.run(
             apply_provision_amendment(
@@ -252,6 +309,7 @@ def _cli() -> None:
                 section_or_rule=args.section_or_rule,
                 effective_from=date.fromisoformat(args.effective_from),
                 new_clause_text=args.text,
+                supersede_existing=not args.append_only,
             )
         )
         print(res)

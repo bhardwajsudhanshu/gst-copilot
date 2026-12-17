@@ -58,3 +58,32 @@ services:
       resources:
         limits:
           memory: 768M
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gst-copilot-api
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gst_admin}:${POSTGRES_PASSWORD:-gst_local_dev_pw}@postgres:5432/${POSTGRES_DB:-gst_copilot}
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
+      JWT_SECRET: ${JWT_SECRET:-dev-gst-copilot-change-in-production}
+      GCP_LOCATION: ${GCP_LOCATION:-asia-south1}
+      GCP_CREDENTIALS_JSON: /app/credentials/gcp-service-account.json
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./data:/app/data
+      - ./credentials:/app/credentials:ro
+      - ./.cache:/app/.cache
