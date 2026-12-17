@@ -1,4 +1,4 @@
-"""Citation-locked Gemini synthesis client with Redis caching, backoff, and offline fallback."""
+"""Citation-locked Vertex AI Gemini client authenticated via GCP project service account JSON."""
 
 from __future__ import annotations
 
@@ -7,14 +7,19 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
+from google.auth.transport.requests import Request as GoogleAuthRequest
+from google.oauth2 import service_account
 from redis.asyncio import Redis
 
 from gst_copilot.config import get_settings
 from gst_copilot.llm.verifier import ClaimDraft, VerifiedAnswer, verify_claims_against_clauses
 from gst_copilot.retrieval.search import RetrievedClause
+
+VERTEX_SCOPES = ("https://www.googleapis.com/auth/cloud-platform",)
 
 SYSTEM_PROMPT = """You are a strict Indian GST legal and compliance research assistant.
 Rules you MUST follow:
@@ -91,7 +96,7 @@ def _build_context_block(clauses: list[RetrievedClause]) -> str:
 
 
 def _extractive_fallback(clauses: list[RetrievedClause]) -> tuple[str, list[ClaimDraft]]:
-    """Deterministic fallback when no Gemini API key is configured locally."""
+    """Deterministic fallback when no GCP service account JSON is configured locally."""
     if not clauses:
         return "No matching GST provisions were retrieved.", []
 
@@ -111,19 +116,60 @@ def _extractive_fallback(clauses: list[RetrievedClause]) -> tuple[str, list[Clai
         )
     ]
     summary = (
-        f"[Offline Extractive Mode — set GEMINI_API_KEY in .env for full synthesis] "
-        f"Most relevant provision: {top.section_or_rule} (Page {top.page_no})."
+        f"[Offline Extractive Mode — drop your GCP project JSON into credentials/ "
+        f"for live Vertex AI Gemini] Most relevant provision: {top.section_or_rule} "
+        f"(Page {top.page_no})."
     )
     return summary, drafts
 
 
 class GeminiSynthesisClient:
-    """Calls Gemini structured JSON API with 429 exponential backoff and Redis caching."""
+    """Vertex AI Gemini client using GCP service account JSON, Redis cache, and 429 backoff."""
 
     def __init__(self, redis_client: Redis | None = None) -> None:
         self.settings = get_settings()
         self.redis = redis_client
         self.http = httpx.AsyncClient(timeout=45.0)
+        self._creds: service_account.Credentials | None = None
+        self._creds_path: Path | None = None
+        self._project_id: str = ""
+
+    def _resolve_auth_config(self) -> tuple[Path | None, str]:
+        """Find service account JSON and extract GCP project_id cleanly."""
+        creds_path = self.settings.resolve_credentials_path()
+        if creds_path is None:
+            return None, ""
+
+        project_id = self.settings.gcp_project_id.strip()
+        if not project_id:
+            raw_json = json.loads(creds_path.read_text(encoding="utf-8"))
+            project_id = str(raw_json.get("project_id", "")).strip()
+        return creds_path, project_id
+
+    async def _get_bearer_token(self, creds_path: Path) -> str:
+        """Load and refresh OAuth2 access token only when missing or expired."""
+        if self._creds is None or self._creds_path != creds_path:
+            self._creds = service_account.Credentials.from_service_account_file(
+                str(creds_path), scopes=list(VERTEX_SCOPES)
+            )
+            self._creds_path = creds_path
+
+        if not self._creds.valid or not self._creds.token:
+            await asyncio.to_thread(self._creds.refresh, GoogleAuthRequest())
+
+        if not self._creds.token:
+            raise RuntimeError("Failed to obtain OAuth2 access token from GCP JSON")
+        return str(self._creds.token)
+
+    def _vertex_endpoint(self, project_id: str) -> str:
+        """Build Vertex AI regional Gemini endpoint (defaults to asia-south1 Mumbai)."""
+        location = self.settings.gcp_location
+        model = self.settings.gemini_model
+        return (
+            f"https://{location}-aiplatform.googleapis.com/v1/"
+            f"projects/{project_id}/locations/{location}/"
+            f"publishers/google/models/{model}:generateContent"
+        )
 
     @staticmethod
     def _answer_cache_key(query: str, clauses: list[RetrievedClause], model: str) -> str:
@@ -131,23 +177,13 @@ class GeminiSynthesisClient:
         raw = f"{model}|{query.strip().lower()}|{ids}"
         return f"gst:ask:v1:{hashlib.sha256(raw.encode('utf-8')).hexdigest()[:24]}"
 
-    async def _call_gemini_json(self, query: str, context: str) -> dict[str, Any]:
-        """Invoke Gemini REST generateContent with structured JSON schema and 429 retry."""
-        if self.settings.llm_provider == "vertex_mumbai":
-            if not self.settings.gcp_project_id:
-                raise RuntimeError("GCP_PROJECT_ID required for vertex_mumbai provider")
-            url = (
-                f"https://{self.settings.gcp_location}-aiplatform.googleapis.com/v1/"
-                f"projects/{self.settings.gcp_project_id}/locations/{self.settings.gcp_location}/"
-                f"publishers/google/models/{self.settings.gemini_model}:generateContent"
-            )
-            headers = {"Authorization": f"Bearer {self.settings.gemini_api_key}"}
-        else:
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{self.settings.gemini_model}:generateContent?key={self.settings.gemini_api_key}"
-            )
-            headers = {}
+    async def _call_vertex_gemini(
+        self, query: str, context: str, creds_path: Path, project_id: str
+    ) -> dict[str, Any]:
+        """Invoke Vertex AI Gemini with OAuth2 Bearer token, JSON schema, and 429 retry."""
+        url = self._vertex_endpoint(project_id)
+        token = await self._get_bearer_token(creds_path)
+        headers = {"Authorization": f"Bearer {token}"}
 
         payload = {
             "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
@@ -174,6 +210,11 @@ class GeminiSynthesisClient:
         delay = 1.0
         for attempt in range(4):
             resp = await self.http.post(url, json=payload, headers=headers)
+            if resp.status_code == 401 and attempt == 0:
+                self._creds = None
+                token = await self._get_bearer_token(creds_path)
+                headers["Authorization"] = f"Bearer {token}"
+                continue
             if resp.status_code == 429 and attempt < 3:
                 await asyncio.sleep(delay)
                 delay *= 2
@@ -184,12 +225,12 @@ class GeminiSynthesisClient:
             parsed: dict[str, Any] = json.loads(text)
             return parsed
 
-        raise RuntimeError("Gemini API rate limit exceeded after retries")
+        raise RuntimeError("Vertex AI Gemini rate limit exceeded after retries")
 
     async def synthesize_and_verify(
         self, query: str, clauses: list[RetrievedClause]
     ) -> SynthesisResult:
-        """Generate structured claims and run deterministic verification against clauses."""
+        """Generate structured claims via Vertex AI Gemini and verify against clauses."""
         if not clauses:
             empty_ans = verify_claims_against_clauses(
                 summary="Insufficient verified source in current GST index.",
@@ -205,24 +246,29 @@ class GeminiSynthesisClient:
                 llm_cache_hit=False,
             )
 
-        has_key = bool(self.settings.gemini_api_key.strip())
-        model_label = self.settings.gemini_model if has_key else "extractive_offline"
+        creds_path, project_id = self._resolve_auth_config()
+        has_vertex = creds_path is not None and bool(project_id)
+        model_label = (
+            f"vertex:{self.settings.gcp_location}/{self.settings.gemini_model}"
+            if has_vertex
+            else "extractive_offline"
+        )
         cache_key = self._answer_cache_key(query, clauses, model_label)
 
         raw_llm: dict[str, Any] | None = None
         llm_cache_hit = False
         t_llm = time.perf_counter()
 
-        if self.redis is not None and has_key:
+        if self.redis is not None and has_vertex:
             cached = await self.redis.get(cache_key)
             if cached:
                 raw_llm = json.loads(cached)
                 llm_cache_hit = True
 
         if raw_llm is None:
-            if has_key:
+            if has_vertex and creds_path is not None:
                 context = _build_context_block(clauses)
-                raw_llm = await self._call_gemini_json(query, context)
+                raw_llm = await self._call_vertex_gemini(query, context, creds_path, project_id)
                 if self.redis is not None:
                     await self.redis.setex(
                         cache_key, self.settings.cache_ttl_seconds, json.dumps(raw_llm)

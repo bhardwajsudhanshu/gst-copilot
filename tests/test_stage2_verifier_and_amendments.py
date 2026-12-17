@@ -1,9 +1,11 @@
-"""Stage 2 unit tests for deterministic quote verification, CBIC footnotes, and /ask endpoints."""
+"""Stage 2 unit tests for quote verification, Vertex JSON auth, amendments, and /ask."""
 
 from __future__ import annotations
 
+import json
 from datetime import date
-from unittest.mock import AsyncMock
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -128,21 +130,97 @@ async def test_ask_and_stream_endpoints_with_mocked_retrieval() -> None:
             mock_searcher.search = AsyncMock(return_value=mock_res)
             state.searcher = mock_searcher
             state.synthesizer = GeminiSynthesisClient(redis_client=None)
-            state.synthesizer.settings.gemini_api_key = ""
 
-            res = client.post("/ask", json={"query": "Rule 86B limit?", "top_k": 3})
-            assert res.status_code == 200
-            body = res.json()
-            assert body["model_used"] == "extractive_offline"
-            assert len(body["answer"]["claims"]) == 1
-            assert body["answer"]["claims"][0]["verified"] is True
+            with patch.object(
+                state.synthesizer, "_resolve_auth_config", return_value=(None, "")
+            ):
+                res = client.post("/ask", json={"query": "Rule 86B limit?", "top_k": 3})
+                assert res.status_code == 200
+                body = res.json()
+                assert body["model_used"] == "extractive_offline"
+                assert len(body["answer"]["claims"]) == 1
+                assert body["answer"]["claims"][0]["verified"] is True
 
-            stream_res = client.post("/ask/stream", json={"query": "Rule 86B limit?", "top_k": 3})
-            assert stream_res.status_code == 200
-            assert "event: sources" in stream_res.text
-            assert "event: answer" in stream_res.text
+                stream_res = client.post(
+                    "/ask/stream", json={"query": "Rule 86B limit?", "top_k": 3}
+                )
+                assert stream_res.status_code == 200
+                assert "event: sources" in stream_res.text
+                assert "event: answer" in stream_res.text
         finally:
             if state.synthesizer is not None:
                 await state.synthesizer.close()
             state.searcher = orig_searcher
             state.synthesizer = orig_synth
+
+
+async def test_vertex_gemini_service_account_json_auth(tmp_path: Path) -> None:
+    sa_file = tmp_path / "project-sa.json"
+    sa_file.write_text(
+        json.dumps({"type": "service_account", "project_id": "gst-prod-mumbai-123"}),
+        encoding="utf-8",
+    )
+    clause = _sample_clause()
+    client = GeminiSynthesisClient(redis_client=None)
+
+    fake_creds = MagicMock()
+    fake_creds.valid = True
+    fake_creds.token = "ya29.fake-vertex-token"
+
+    fake_resp = MagicMock()
+    fake_resp.status_code = 200
+    fake_resp.raise_for_status = MagicMock()
+    fake_resp.json.return_value = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": json.dumps(
+                                {
+                                    "summary": "Rule 86B caps ITC offset at 99%.",
+                                    "insufficient_source": False,
+                                    "claims": [
+                                        {
+                                            "statement": "ITC offset capped at 99%.",
+                                            "chunk_id": clause.chunk_id,
+                                            "citation_label": "Rule 86B",
+                                            "effective_date": "2021-01-01",
+                                            "verbatim_quote": (
+                                                "discharge his liability towards output tax "
+                                                "in excess of ninety-nine per cent."
+                                            ),
+                                        }
+                                    ],
+                                }
+                            )
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+
+    try:
+        with (
+            patch.object(
+                client, "_resolve_auth_config", return_value=(sa_file, "gst-prod-mumbai-123")
+            ),
+            patch(
+                "gst_copilot.llm.client.service_account.Credentials.from_service_account_file",
+                return_value=fake_creds,
+            ),
+            patch.object(client.http, "post", new=AsyncMock(return_value=fake_resp)) as post_mock,
+        ):
+            synth = await client.synthesize_and_verify("Rule 86B?", [clause])
+            assert synth.model_used == "vertex:asia-south1/gemini-2.5-flash"
+            assert not synth.answer.insufficient_source
+            assert synth.answer.claims[0].verified is True
+            called_url = post_mock.call_args.args[0]
+            assert "asia-south1-aiplatform.googleapis.com" in called_url
+            assert "projects/gst-prod-mumbai-123/" in called_url
+            assert post_mock.call_args.kwargs["headers"]["Authorization"] == (
+                "Bearer ya29.fake-vertex-token"
+            )
+    finally:
+        await client.close()

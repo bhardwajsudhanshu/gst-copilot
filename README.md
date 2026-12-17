@@ -17,11 +17,15 @@ docker compose up -d
 # 2. Apply bitemporal database schema
 alembic upgrade head
 
-# 3. Run unit tests
+# 3. (Optional for live Gemini) Drop your GCP project service account JSON into:
+#    F:\projects\gst-copilot\credentials\gcp-service-account.json
+#    (Uses Vertex AI asia-south1 Mumbai with no API key in .env; runs offline extractive fallback if absent)
+
+# 4. Run unit tests
 pytest -v
 
-# 4. Start FastAPI server
-uvicorn gst_copilot.api.main:app --reload
+# 5. Start FastAPI server + Side-by-Side PDF UI at http://127.0.0.1:8002/
+uvicorn gst_copilot.api.main:app --reload --port 8002
 ```
 
 ## Ingest a GST PDF (Example)

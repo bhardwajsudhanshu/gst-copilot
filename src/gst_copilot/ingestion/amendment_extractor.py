@@ -155,6 +155,9 @@ async def backfill_amendments_from_db() -> int:
                 )
                 existing_docs.add(item.source_doc_id)
 
+        await session.flush()
+
+        for item in extracted:
             edge_key = (item.source_doc_id, item.target_citation_key, item.effective_date)
             if edge_key not in existing_edges:
                 session.add(

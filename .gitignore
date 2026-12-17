@@ -18,6 +18,8 @@ logs/
 .env
 .env.local
 !.env.example
+credentials/*.json
+!credentials/.gitkeep
 
 # IDE
 .vscode/*.log

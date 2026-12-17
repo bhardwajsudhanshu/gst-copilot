@@ -12,7 +12,7 @@
         "--host",
         "127.0.0.1",
         "--port",
-        "8000"
+        "8002"
       ],
       "envFile": "${workspaceFolder}/.env",
       "env": {

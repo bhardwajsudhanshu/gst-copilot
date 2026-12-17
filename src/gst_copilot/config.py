@@ -50,12 +50,31 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=8)
     use_gpu_if_available: bool = Field(default=True)
 
-    # LLM provider abstraction (AI Studio dev -> Vertex Mumbai prod)
-    llm_provider: str = Field(default="gemini_ai_studio")
-    gemini_api_key: str = Field(default="")
+    # LLM provider (Vertex AI Gemini via GCP project service account JSON)
+    llm_provider: str = Field(default="vertex_ai")
     gemini_model: str = Field(default="gemini-2.5-flash")
+    gcp_credentials_json: Path | None = Field(
+        default=Path("F:/projects/gst-copilot/credentials/gcp-service-account.json")
+    )
     gcp_project_id: str = Field(default="")
     gcp_location: str = Field(default="asia-south1")
+
+    def resolve_credentials_path(self) -> Path | None:
+        """Locate the GCP service account JSON file via config, env, or credentials/ dir."""
+        candidates: list[Path] = []
+        if self.gcp_credentials_json is not None:
+            candidates.append(self.gcp_credentials_json)
+        env_gac = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+        if env_gac:
+            candidates.append(Path(env_gac))
+        creds_dir = self.data_dir.parent / "credentials"
+        if creds_dir.exists():
+            candidates.extend(sorted(creds_dir.glob("*.json")))
+
+        for cand in candidates:
+            if cand.is_file():
+                return cand
+        return None
 
     def enforce_cache_env(self) -> None:
         """Ensure third-party ML libraries write caches strictly to F:."""
