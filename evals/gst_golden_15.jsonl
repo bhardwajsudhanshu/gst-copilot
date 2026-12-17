@@ -1,0 +1,15 @@
+{"id": "gst_01", "query": "What are the restrictions under Rule 86B on use of electronic credit ledger?", "expected_citations": ["CGST_RULE_86B"]}
+{"id": "gst_02", "query": "What does Section 16(2)(aa) require regarding invoice details communicated to recipient?", "expected_citations": ["CGST_SEC_16"]}
+{"id": "gst_03", "query": "When is input tax credit blocked for motor vehicles under Section 17(5)?", "expected_citations": ["CGST_SEC_17"]}
+{"id": "gst_04", "query": "What is the place of supply of services under IGST Section 13?", "expected_citations": ["IGST_SEC_13"]}
+{"id": "gst_05", "query": "Which activities made without consideration are treated as supply under Schedule I?", "expected_citations": ["CGST_SCHEDULE_I"]}
+{"id": "gst_06", "query": "What is the rule for reversal of input tax credit on non-payment within 180 days under Rule 37?", "expected_citations": ["CGST_RULE_37"]}
+{"id": "gst_07", "query": "What are the conditions for blocking electronic credit ledger under Rule 86A?", "expected_citations": ["CGST_RULE_86A"]}
+{"id": "gst_08", "query": "How does Section 9 cover reverse charge levy on notified supplies?", "expected_citations": ["CGST_SEC_9"]}
+{"id": "gst_09", "query": "What is the time of supply of goods under Section 12?", "expected_citations": ["CGST_SEC_12"]}
+{"id": "gst_10", "query": "What are the rules for composition levy eligibility under Section 10?", "expected_citations": ["CGST_SEC_10"]}
+{"id": "gst_11", "query": "What does Section 54 specify regarding refund of tax?", "expected_citations": ["CGST_SEC_54"]}
+{"id": "gst_12", "query": "What are the penalties for specified offences under Section 122?", "expected_citations": ["CGST_SEC_122"]}
+{"id": "gst_13", "query": "How is zero rated supply defined under IGST Section 16?", "expected_citations": ["IGST_SEC_16"]}
+{"id": "gst_14", "query": "What does Rule 88D say about difference in input tax credit available in GSTR-2B and GSTR-3B?", "expected_citations": ["CGST_RULE_88D"]}
+{"id": "gst_15", "query": "What are the threshold limits and conditions for GST registration under Section 22?", "expected_citations": ["CGST_SEC_22"]}

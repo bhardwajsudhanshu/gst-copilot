@@ -1,0 +1,36 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true,
+  "python.envFile": "${workspaceFolder}/.env",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/src"
+  ],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": [
+    "tests"
+  ],
+  "terminal.integrated.env.windows": {
+    "PYTHONPATH": "${workspaceFolder}/src",
+    "UV_CACHE_DIR": "F:\\.uv-cache",
+    "UV_PYTHON_INSTALL_DIR": "F:\\.uv-python",
+    "PIP_CACHE_DIR": "${workspaceFolder}\\.cache\\pip",
+    "FASTEMBED_CACHE_PATH": "${workspaceFolder}\\.cache\\fastembed",
+    "HF_HOME": "F:\\.hf-cache",
+    "TORCH_HOME": "${workspaceFolder}\\.cache\\torch",
+    "TMP": "${workspaceFolder}\\.cache\\tmp",
+    "TEMP": "${workspaceFolder}\\.cache\\tmp"
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true
+  }
+}

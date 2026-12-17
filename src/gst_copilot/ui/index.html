@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GST Compliance Copilot — Side-by-Side Verification</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-bar input {
+      flex: 1;
+      min-width: 280px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    .search-bar button.primary {
+      padding: 9px 16px;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill {
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--text); }
+    .split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+    .pane {
+      overflow-y: auto;
+      padding: 14px 18px;
+      border-right: 1px solid var(--border);
+    }
+    .pdf-pane {
+      display: flex;
+      flex-direction: column;
+      background: #090d16;
+      overflow: hidden;
+    }
+    .pdf-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .pdf-toolbar button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .pdf-scroll {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .canvas-wrap {
+      position: relative;
+      display: inline-block;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      background: #fff;
+    }
+    .bbox-overlay {
+      position: absolute;
+      background: rgba(250, 204, 21, 0.28);
+      border: 2px solid #eab308;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    .latency-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .metric-chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: monospace;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 { font-size: 13px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .claim {
+      border-left: 3px solid var(--green);
+      padding: 8px 10px;
+      margin-top: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .claim:hover { background: rgba(56, 189, 248, 0.12); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge-cit { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .badge-amend { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .quote {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .clause-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin-top: 8px;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .clause-item:hover { border-color: var(--accent); }
+    .clause-text {
+      margin-top: 5px;
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GST Compliance Copilot</h1>
+      <div class="sub">Bitemporal Hybrid Search + Deterministic Citation Grounding + PDF Bounding Boxes</div>
+    </div>
+    <div id="statusBadge" class="sub">Ready</div>
+  </header>
+
+  <div class="search-bar">
+    <input id="queryInput" type="text" placeholder="Ask a GST question (e.g., Rule 86B restrictions, Section 16(2)(aa), IGST Section 13)..." />
+    <button class="primary" onclick="runAsk()">Verify &amp; Answer</button>
+    <span class="pill" onclick="quickAsk('What are the restrictions under Rule 86B on electronic credit ledger?')">Rule 86B</span>
+    <span class="pill" onclick="quickAsk('What does Section 16(2)(aa) require for ITC invoice matching?')">Sec 16(2)(aa)</span>
+    <span class="pill" onclick="quickAsk('When is input tax credit blocked for motor vehicles under Section 17(5)?')">Sec 17(5)</span>
+    <span class="pill" onclick="quickAsk('What is the place of supply of services under IGST Section 13?')">IGST Sec 13</span>
+  </div>
+
+  <div class="split">
+    <div class="pane">
+      <div id="latencyStrip" class="latency-strip"></div>
+
+      <div class="card">
+        <h2>Citation-Locked Answer</h2>
+        <div id="summaryBox" style="font-size: 13.5px; line-height: 1.5; color: #e2e8f0;">
+          Enter a GST query or click a sample pill above. Verified clauses stream immediately while synthesis completes.
+        </div>
+        <div id="claimsBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Retrieved Statutory Clauses &amp; Amendment Graph</h2>
+        <div id="clausesBox" style="font-size: 12.5px; color: var(--muted);">No clauses loaded yet.</div>
+      </div>
+    </div>
+
+    <div class="pdf-pane">
+      <div class="pdf-toolbar">
+        <span id="pdfTitle">Source PDF Viewer (Click any claim or clause to highlight)</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button onclick="changePage(-1)">Prev</button>
+          <span id="pageInfo">Page - / -</span>
+          <button onclick="changePage(1)">Next</button>
+        </div>
+      </div>
+      <div class="pdf-scroll">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="pdfCanvas"></canvas>
+          <div id="overlayLayer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    let currentPdf = null;
+    let currentDocId = null;
+    let currentPage = 1;
+    let currentHighlights = [];
+
+    function quickAsk(q) {
+      document.getElementById("queryInput").value = q;
+      runAsk();
+    }
+
+    async function loadPdfPage(docId, pageNo, bboxes) {
+      if (!docId) return;
+      currentHighlights = bboxes || [];
+      if (currentDocId !== docId) {
+        currentDocId = docId;
+        document.getElementById("pdfTitle").textContent = "Document: " + docId;
+        currentPdf = await pdfjsLib.getDocument(`/documents/${encodeURIComponent(docId)}/pdf`).promise;
+      }
+      currentPage = Math.max(1, Math.min(pageNo, currentPdf.numPages));
+      await renderCurrentPage();
+    }
+
+    async function changePage(delta) {
+      if (!currentPdf) return;
+      const next = currentPage + delta;
+      if (next < 1 || next > currentPdf.numPages) return;
+      currentPage = next;
+      currentHighlights = [];
+      await renderCurrentPage();
+    }
+
+    async function renderCurrentPage() {
+      const page = await currentPdf.getPage(currentPage);
+      const viewport = page.getViewport({ scale: 1.25 });
+      const canvas = document.getElementById("pdfCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      document.getElementById("pageInfo").textContent = `Page ${currentPage} / ${currentPdf.numPages}`;
+
+      const layer = document.getElementById("overlayLayer");
+      layer.innerHTML = "";
+      for (const box of currentHighlights) {
+        if (box.page_no !== currentPage) continue;
+        const div = document.createElement("div");
+        div.className = "bbox-overlay";
+        div.style.left = `${box.nx0 * viewport.width}px`;
+        div.style.top = `${box.ny0 * viewport.height}px`;
+        div.style.width = `${Math.max(12, (box.nx1 - box.nx0) * viewport.width)}px`;
+        div.style.height = `${Math.max(14, (box.ny1 - box.ny0) * viewport.height)}px`;
+        layer.appendChild(div);
+      }
+    }
+
+    function renderLatencies(latency, cacheHit) {
+      const strip = document.getElementById("latencyStrip");
+      strip.innerHTML = "";
+      const cacheChip = document.createElement("span");
+      cacheChip.className = "metric-chip";
+      cacheChip.textContent = cacheHit ? "CACHE: HIT" : "CACHE: MISS";
+      strip.appendChild(cacheChip);
+
+      for (const [k, v] of Object.entries(latency || {})) {
+        const chip = document.createElement("span");
+        chip.className = "metric-chip";
+        chip.textContent = `${k.replace("_ms", "")}: ${v}ms`;
+        strip.appendChild(chip);
+      }
+    }
+
+    function renderClauses(clauses) {
+      const box = document.getElementById("clausesBox");
+      box.innerHTML = "";
+      if (!clauses.length) {
+        box.textContent = "No matching clauses retrieved.";
+        return;
+      }
+      clauses.forEach((c, idx) => {
+        const item = document.createElement("div");
+        item.className = "clause-item";
+        item.onclick = () => loadPdfPage(c.doc_id, c.page_no, c.bboxes);
+
+        const amends = (c.linked_amendments || [])
+          .slice(0, 3)
+          .map(a => `<span class="badge badge-amend">${a.relation}: ${a.source_doc_id} (${a.effective_date})</span>`)
+          .join("");
+
+        item.innerHTML = `
+          <div>
+            <span class="badge badge-cit">[${idx + 1}] ${c.citation_key} • p.${c.page_no}</span>
+            <strong style="font-size:12.5px;">${c.section_or_rule}</strong>
+          </div>
+          <div style="margin-top:4px;">${amends}</div>
+          <div class="clause-text"></div>
+        `;
+        item.querySelector(".clause-text").textContent = c.text;
+        box.appendChild(item);
+      });
+    }
+
+    function renderAnswer(payload) {
+      const ans = payload.answer;
+      document.getElementById("summaryBox").textContent = ans.summary;
+      const claimsBox = document.getElementById("claimsBox");
+      claimsBox.innerHTML = "";
+      (ans.claims || []).forEach(cl => {
+        const div = document.createElement("div");
+        div.className = "claim";
+        div.onclick = () => loadPdfPage(cl.doc_id, cl.page_no, cl.bboxes);
+        div.innerHTML = `
+          <div>
+            <span class="badge badge-ok">Verified (${Math.round(cl.match_score * 100)}%)</span>
+            <span class="badge badge-cit">${cl.citation_label} • p.${cl.page_no}</span>
+          </div>
+          <div style="margin-top:5px; font-size:13px;" class="stmt"></div>
+          <div class="quote"></div>
+        `;
+        div.querySelector(".stmt").textContent = cl.statement;
+        div.querySelector(".quote").textContent = `"${cl.verbatim_quote}"`;
+        claimsBox.appendChild(div);
+      });
+    }
+
+    async function runAsk() {
+      const query = document.getElementById("queryInput").value.trim();
+      if (!query) return;
+      document.getElementById("statusBadge").textContent = "Streaming retrieval...";
+      document.getElementById("claimsBox").innerHTML = "";
+      document.getElementById("summaryBox").textContent = "Retrieving verified GST clauses...";
+
+      const resp = await fetch("/ask/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query, top_k: 6 }),
+      });
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() || "";
+
+        for (const raw of events) {
+          const lines = raw.split("\n");
+          let ev = "message";
+          let dataLine = "";
+          for (const ln of lines) {
+            if (ln.startsWith("event:")) ev = ln.slice(6).trim();
+            if (ln.startsWith("data:")) dataLine += ln.slice(5).trim();
+          }
+          if (!dataLine) continue;
+          const data = JSON.parse(dataLine);
+
+          if (ev === "sources") {
+            renderLatencies(data.latency_ms, data.cache_hit);
+            renderClauses(data.clauses || []);
+            if (data.clauses && data.clauses.length) {
+              loadPdfPage(data.clauses[0].doc_id, data.clauses[0].page_no, data.clauses[0].bboxes);
+            }
+            document.getElementById("statusBadge").textContent = "Verifying synthesis...";
+          } else if (ev === "answer") {
+            renderLatencies(data.latency_ms, data.cache_hit);
+            renderAnswer(data);
+            document.getElementById("statusBadge").textContent = `Model: ${data.model_used}`;
+          }
+        }
+      }
+    }
+
+    document.getElementById("queryInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") runAsk();
+    });
+  </script>
+</body>
+</html>
