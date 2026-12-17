@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from qdrant_client import models
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from gst_copilot.config import get_settings
 from gst_copilot.db.models import LegalDocument, ProvisionVersion
@@ -46,6 +46,7 @@ async def ingest_pdf(
     effective_to: date | None = None,
     issue_date: date | None = None,
     source_url: str | None = None,
+    replace_existing: bool = False,
 ) -> int:
     """Parse, deduplicate, embed, and persist a GST legal PDF into Postgres and Qdrant."""
     get_settings()
@@ -57,11 +58,36 @@ async def ingest_pdf(
 
     async with session_factory() as session:
         existing = await session.scalar(
-            select(LegalDocument).where(LegalDocument.sha256 == file_sha)
+            select(LegalDocument).where(
+                (LegalDocument.sha256 == file_sha) | (LegalDocument.doc_id == doc_id)
+            )
         )
         if existing is not None:
-            print(f"[SKIP] Already ingested sha256={file_sha[:12]} doc_id={existing.doc_id}")
-            return 0
+            if not replace_existing:
+                print(f"[SKIP] Already ingested sha256={file_sha[:12]} doc_id={existing.doc_id}")
+                return 0
+            await session.execute(delete(LegalDocument).where(LegalDocument.doc_id == doc_id))
+            await session.commit()
+
+    if replace_existing:
+        qdrant_cleanup = QdrantHybridStore()
+        await qdrant_cleanup.ensure_collection()
+        try:
+            await qdrant_cleanup.client.delete(
+                collection_name=qdrant_cleanup.collection_name,
+                points_selector=models.FilterSelector(
+                    filter=models.Filter(
+                        must=[
+                            models.FieldCondition(
+                                key="doc_id", match=models.MatchValue(value=doc_id)
+                            )
+                        ]
+                    )
+                ),
+                wait=True,
+            )
+        finally:
+            await qdrant_cleanup.close()
 
     chunker = LegalPDFChunker()
     chunks = chunker.chunk_pdf(
@@ -191,6 +217,11 @@ def _cli() -> None:
     )
     parser.add_argument("--effective-from", required=True, help="YYYY-MM-DD")
     parser.add_argument("--effective-to", default=None, help="Optional YYYY-MM-DD")
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Replace existing clauses for this doc_id before re-indexing",
+    )
     args = parser.parse_args()
 
     eff_from = date.fromisoformat(args.effective_from)
@@ -206,6 +237,7 @@ def _cli() -> None:
             act_or_rule=args.act_or_rule,
             effective_from=eff_from,
             effective_to=eff_to,
+            replace_existing=args.replace,
         )
     )
 

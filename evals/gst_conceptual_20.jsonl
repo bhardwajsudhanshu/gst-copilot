@@ -1,0 +1,20 @@
+{"id": "con_01", "query": "Can a company claim input tax credit on motor vehicles used for transporting employees?", "expected_citations": ["CGST_SEC_17"]}
+{"id": "con_02", "query": "What happens to input tax credit if payment to supplier is not made within 180 days from invoice date?", "expected_citations": ["CGST_SEC_16", "CGST_RULE_37"]}
+{"id": "con_03", "query": "When must a taxpayer pay at least one percent of output tax liability in cash instead of using credit ledger?", "expected_citations": ["CGST_RULE_86B"]}
+{"id": "con_04", "query": "Can an officer temporarily block debit from electronic credit ledger on suspicion of fake invoices?", "expected_citations": ["CGST_RULE_86A"]}
+{"id": "con_05", "query": "What are the conditions for claiming input tax credit on goods received in lots or instalments?", "expected_citations": ["CGST_SEC_16"]}
+{"id": "con_06", "query": "Are food and beverages or outdoor catering services eligible for GST input tax credit?", "expected_citations": ["CGST_SEC_17"]}
+{"id": "con_07", "query": "Which activities between related persons or distinct persons without consideration count as supply?", "expected_citations": ["CGST_SCHEDULE_I"]}
+{"id": "con_08", "query": "Are services by an employee to the employer in the course of employment treated as a taxable supply?", "expected_citations": ["CGST_SCHEDULE_III"]}
+{"id": "con_09", "query": "How is tax rate determined for a composite supply versus a mixed supply of goods and services?", "expected_citations": ["CGST_SEC_8"]}
+{"id": "con_10", "query": "What is the time limit for issuing a show cause notice when there is no fraud or wilful misstatement?", "expected_citations": ["CGST_SEC_73"]}
+{"id": "con_11", "query": "What is the penalty for short payment of tax due to fraud or suppression of facts?", "expected_citations": ["CGST_SEC_74"]}
+{"id": "con_12", "query": "When is an e-way bill mandatory for movement of goods exceeding fifty thousand rupees?", "expected_citations": ["CGST_RULE_138"]}
+{"id": "con_13", "query": "In what order must IGST, CGST, and SGST credits be utilized to offset tax liabilities?", "expected_citations": ["CGST_SEC_49A", "CGST_RULE_88A"]}
+{"id": "con_14", "query": "How is place of supply determined for export or import of services when recipient is outside India?", "expected_citations": ["IGST_SEC_13"]}
+{"id": "con_15", "query": "What exports and supplies to SEZ units qualify as zero rated supplies under GST?", "expected_citations": ["IGST_SEC_16"]}
+{"id": "con_16", "query": "When is interest payable on delayed payment of GST and is it calculated on net cash liability?", "expected_citations": ["CGST_SEC_50"]}
+{"id": "con_17", "query": "What is the annual aggregate turnover threshold above which GST registration becomes mandatory?", "expected_citations": ["CGST_SEC_22"]}
+{"id": "con_18", "query": "Who is eligible to opt for the composition levy scheme and pay tax at a fixed percentage of turnover?", "expected_citations": ["CGST_SEC_10"]}
+{"id": "con_19", "query": "How is the time limit computed for claiming refund of unutilised input tax credit on exports?", "expected_citations": ["CGST_SEC_54"]}
+{"id": "con_20", "query": "What intimation is sent to a taxpayer when ITC claimed in GSTR-3B exceeds auto-drafted GSTR-2B?", "expected_citations": ["CGST_RULE_88D"]}

@@ -1,4 +1,4 @@
-"""FastAPI serving layer with SSE streaming, citation-locked /ask, and PDF streaming."""
+"""FastAPI serving layer with SSE streaming, semantic cache, OTel /metrics, and PDF viewer."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from gst_copilot.db.session import get_async_session, get_engine
 from gst_copilot.ingestion.embedder import get_embedder
 from gst_copilot.llm.client import GeminiSynthesisClient
 from gst_copilot.retrieval.search import GSTHybridSearcher
+from gst_copilot.telemetry import RequestMetric, get_metrics_collector, init_otel
 
 UI_HTML_PATH = Path(__file__).resolve().parent.parent / "ui" / "index.html"
 
@@ -46,7 +47,8 @@ state = AppState()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Initialize Redis, Qdrant searcher, and Gemini synthesizer cleanly on startup."""
+    """Initialize OTel, Redis, Qdrant searcher, and Vertex Gemini synthesizer on startup."""
+    init_otel()
     settings = get_settings()
     try:
         state.redis = Redis.from_url(settings.redis_url, decode_responses=True)
@@ -70,8 +72,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title="GST Compliance Copilot API",
-    version="0.2.0",
-    description="Bitemporal Indian GST hybrid retrieval, citation verification, and PDF viewer.",
+    version="0.3.0",
+    description="Bitemporal Indian GST hybrid retrieval, citation verification, and OTel metrics.",
     lifespan=lifespan,
 )
 
@@ -120,17 +122,34 @@ async def health_check(
     }
 
 
+@app.get("/metrics")
+async def get_metrics() -> dict[str, Any]:
+    """Return rolling p50/p95 stage latencies, cache hit rate, and grounding scores."""
+    return get_metrics_collector().snapshot()
+
+
 @app.post("/search")
 async def search_gst(body: SearchRequest) -> dict[str, Any]:
-    """Run deterministic router + Qdrant hybrid + ONNX reranker + Postgres amendment graph."""
+    """Run deterministic router + caches + Qdrant hybrid + ONNX rerank + PG graph."""
     if state.searcher is None:
         raise HTTPException(status_code=503, detail="Searcher not initialized")
 
     result = await state.searcher.search(query=body.query, top_k=body.top_k)
+    get_metrics_collector().record(
+        RequestMetric(
+            endpoint="/search",
+            cache_tier=result.cache_tier,
+            total_ms=float(result.latency_ms.get("total_ms", 0.0)),
+            stages_ms=result.latency_ms,
+        )
+    )
     return {
         "query": result.query,
         "parsed": asdict(result.parsed),
         "cache_hit": result.cache_hit,
+        "cache_tier": result.cache_tier,
+        "semantic_similarity": result.semantic_similarity,
+        "retrieval_strategy": result.retrieval_strategy,
         "latency_ms": result.latency_ms,
         "clauses": [asdict(c) for c in result.clauses],
     }
@@ -153,11 +172,24 @@ async def ask_gst(body: SearchRequest) -> dict[str, Any]:
         "verify_ms": synth.verify_ms,
         "total_ms": total_ms,
     }
+    get_metrics_collector().record(
+        RequestMetric(
+            endpoint="/ask",
+            cache_tier=retrieval.cache_tier,
+            total_ms=total_ms,
+            stages_ms=combined_latency,
+            grounded_ratio=synth.answer.grounded_ratio,
+            model_used=synth.model_used,
+        )
+    )
 
     return {
         "query": retrieval.query,
         "parsed": asdict(retrieval.parsed),
         "cache_hit": retrieval.cache_hit and synth.llm_cache_hit,
+        "cache_tier": retrieval.cache_tier,
+        "semantic_similarity": retrieval.semantic_similarity,
+        "retrieval_strategy": retrieval.retrieval_strategy,
         "model_used": synth.model_used,
         "latency_ms": combined_latency,
         "answer": asdict(synth.answer),
@@ -180,6 +212,9 @@ async def ask_gst_stream(body: SearchRequest) -> StreamingResponse:
             "query": retrieval.query,
             "parsed": asdict(retrieval.parsed),
             "cache_hit": retrieval.cache_hit,
+            "cache_tier": retrieval.cache_tier,
+            "semantic_similarity": retrieval.semantic_similarity,
+            "retrieval_strategy": retrieval.retrieval_strategy,
             "latency_ms": retrieval.latency_ms,
             "clauses": [asdict(c) for c in retrieval.clauses],
         }
@@ -188,16 +223,29 @@ async def ask_gst_stream(body: SearchRequest) -> StreamingResponse:
         synth = await synthesizer.synthesize_and_verify(
             query=body.query, clauses=retrieval.clauses
         )
+        total_ms = round(
+            retrieval.latency_ms.get("total_ms", 0.0) + synth.llm_ms + synth.verify_ms, 2
+        )
         combined_latency = {
             **retrieval.latency_ms,
             "llm_ms": synth.llm_ms,
             "verify_ms": synth.verify_ms,
-            "total_ms": round(
-                retrieval.latency_ms.get("total_ms", 0.0) + synth.llm_ms + synth.verify_ms, 2
-            ),
+            "total_ms": total_ms,
         }
+        get_metrics_collector().record(
+            RequestMetric(
+                endpoint="/ask/stream",
+                cache_tier=retrieval.cache_tier,
+                total_ms=total_ms,
+                stages_ms=combined_latency,
+                grounded_ratio=synth.answer.grounded_ratio,
+                model_used=synth.model_used,
+            )
+        )
         answer_payload = {
             "cache_hit": retrieval.cache_hit and synth.llm_cache_hit,
+            "cache_tier": retrieval.cache_tier,
+            "semantic_similarity": retrieval.semantic_similarity,
             "model_used": synth.model_used,
             "latency_ms": combined_latency,
             "answer": asdict(synth.answer),

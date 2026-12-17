@@ -204,7 +204,10 @@
       <h1>GST Compliance Copilot</h1>
       <div class="sub">Bitemporal Hybrid Search + Deterministic Citation Grounding + PDF Bounding Boxes</div>
     </div>
-    <div id="statusBadge" class="sub">Ready</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span class="pill" onclick="showMetrics()">Telemetry (/metrics)</span>
+      <div id="statusBadge" class="sub">Ready</div>
+    </div>
   </header>
 
   <div class="search-bar">
@@ -312,13 +315,26 @@
       }
     }
 
-    function renderLatencies(latency, cacheHit) {
+    function renderLatencies(latency, cacheHit, cacheTier, semSim, strategy) {
       const strip = document.getElementById("latencyStrip");
       strip.innerHTML = "";
       const cacheChip = document.createElement("span");
       cacheChip.className = "metric-chip";
-      cacheChip.textContent = cacheHit ? "CACHE: HIT" : "CACHE: MISS";
+      if (cacheTier === "semantic" && semSim) {
+        cacheChip.textContent = `CACHE: SEMANTIC (${semSim})`;
+      } else if (cacheHit || cacheTier === "exact") {
+        cacheChip.textContent = "CACHE: EXACT";
+      } else {
+        cacheChip.textContent = "CACHE: MISS";
+      }
       strip.appendChild(cacheChip);
+
+      if (strategy) {
+        const stratChip = document.createElement("span");
+        stratChip.className = "metric-chip";
+        stratChip.textContent = `ROUTE: ${strategy}`;
+        strip.appendChild(stratChip);
+      }
 
       for (const [k, v] of Object.entries(latency || {})) {
         const chip = document.createElement("span");
@@ -417,19 +433,32 @@
           const data = JSON.parse(dataLine);
 
           if (ev === "sources") {
-            renderLatencies(data.latency_ms, data.cache_hit);
+            renderLatencies(
+              data.latency_ms, data.cache_hit, data.cache_tier, data.semantic_similarity, data.retrieval_strategy
+            );
             renderClauses(data.clauses || []);
             if (data.clauses && data.clauses.length) {
               loadPdfPage(data.clauses[0].doc_id, data.clauses[0].page_no, data.clauses[0].bboxes);
             }
             document.getElementById("statusBadge").textContent = "Verifying synthesis...";
           } else if (ev === "answer") {
-            renderLatencies(data.latency_ms, data.cache_hit);
+            renderLatencies(
+              data.latency_ms, data.cache_hit, data.cache_tier, data.semantic_similarity, data.retrieval_strategy
+            );
             renderAnswer(data);
             document.getElementById("statusBadge").textContent = `Model: ${data.model_used}`;
           }
         }
       }
+    }
+
+    async function showMetrics() {
+      const r = await fetch("/metrics");
+      const m = await r.json();
+      document.getElementById("summaryBox").textContent =
+        `Requests: ${m.requests_recorded} | Cache Hit Rate: ${Math.round(m.cache_hit_rate * 100)}% ` +
+        `(exact=${m.cache_breakdown.exact}, semantic=${m.cache_breakdown.semantic}, miss=${m.cache_breakdown.miss}) | ` +
+        `Total p50=${m.total_p50_ms}ms p95=${m.total_p95_ms}ms | Avg Grounded Ratio=${m.avg_grounded_ratio}`;
     }
 
     document.getElementById("queryInput").addEventListener("keydown", e => {

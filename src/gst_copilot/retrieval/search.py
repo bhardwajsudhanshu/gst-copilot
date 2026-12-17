@@ -1,4 +1,4 @@
-"""Deterministic query router, Redis cache, Qdrant hybrid + ONNX reranker, and Postgres graph."""
+"""Deterministic query router, Redis exact + semantic cache, Qdrant hybrid, and ONNX reranker."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from gst_copilot.db.models import AmendmentEdge, QueryAuditLog
 from gst_copilot.db.qdrant_store import QdrantHybridStore
 from gst_copilot.db.session import get_session_factory
 from gst_copilot.ingestion.embedder import get_embedder
+from gst_copilot.retrieval.semantic_cache import SemanticQueryCache
 
 tracer = trace.get_tracer(__name__)
 
@@ -73,6 +74,9 @@ class SearchResponse:
     cache_hit: bool
     latency_ms: dict[str, float]
     clauses: list[RetrievedClause]
+    cache_tier: str = "miss"
+    semantic_similarity: float | None = None
+    retrieval_strategy: str = "hybrid_rrf_cited"
 
 
 def parse_gst_query(query: str) -> ParsedGSTQuery:
@@ -117,11 +121,15 @@ def parse_gst_query(query: str) -> ParsedGSTQuery:
 
 
 class GSTHybridSearcher:
-    """Low-latency retrieval: Redis Cache -> Qdrant Hybrid -> ONNX Rerank -> PG Graph."""
+    """Low-latency retrieval: Exact Cache -> Embed -> Semantic Cache -> Qdrant -> Rerank -> PG."""
 
     def __init__(self, redis_client: Redis | None = None) -> None:
         self.settings = get_settings()
         self.redis = redis_client
+        self.semantic_cache = SemanticQueryCache(
+            redis_client=redis_client,
+            ttl_seconds=self.settings.cache_ttl_seconds,
+        )
         self.qdrant = QdrantHybridStore()
 
     @staticmethod
@@ -180,8 +188,14 @@ class GSTHybridSearcher:
             )
             await session.commit()
 
-    async def search(self, query: str, top_k: int = 6) -> SearchResponse:
-        """Execute full retrieval pipeline with per-stage timing telemetry."""
+    async def search(
+        self,
+        query: str,
+        top_k: int = 6,
+        mode: str = "adaptive",
+        use_cache: bool = True,
+    ) -> SearchResponse:
+        """Execute full retrieval pipeline with adaptive routing and exact/semantic caching."""
         t0 = time.perf_counter()
         latency: dict[str, float] = {}
 
@@ -189,10 +203,26 @@ class GSTHybridSearcher:
             t_route = time.perf_counter()
             parsed = parse_gst_query(query)
             latency["router_ms"] = round((time.perf_counter() - t_route) * 1000, 2)
-            span.set_attribute("gst.citation_keys", ",".join(parsed.citation_keys))
 
+            if mode == "adaptive":
+                effective_mode = "hybrid_rrf" if parsed.citation_keys else "hybrid_rerank"
+                strategy = (
+                    "hybrid_rrf_cited" if parsed.citation_keys else "hybrid_rerank_conceptual"
+                )
+            else:
+                effective_mode = mode
+                strategy = mode
+
+            span.set_attribute("gst.citation_keys", ",".join(parsed.citation_keys))
+            span.set_attribute("gst.mode", mode)
+            span.set_attribute("gst.strategy", strategy)
+
+            cache_eligible = use_cache and self.redis is not None and mode in (
+                "adaptive",
+                "hybrid_rerank",
+            )
             cache_key = self._cache_key(query, parsed.target_date_int, top_k)
-            if self.redis is not None:
+            if cache_eligible and self.redis is not None:
                 t_cache = time.perf_counter()
                 cached_raw = await self.redis.get(cache_key)
                 latency["cache_ms"] = round((time.perf_counter() - t_cache) * 1000, 2)
@@ -211,6 +241,8 @@ class GSTHybridSearcher:
                         query=query,
                         parsed=parsed,
                         cache_hit=True,
+                        cache_tier="exact",
+                        retrieval_strategy=strategy,
                         latency_ms=latency,
                         clauses=clauses,
                     )
@@ -220,25 +252,72 @@ class GSTHybridSearcher:
             dense_vec, sparse_vec = await asyncio.to_thread(embedder.embed_query, query)
             latency["embed_ms"] = round((time.perf_counter() - t_embed) * 1000, 2)
 
+            if cache_eligible and self.redis is not None:
+                t_sem = time.perf_counter()
+                sem_clauses, sim = await self.semantic_cache.lookup(
+                    dense_vector=dense_vec,
+                    target_date_int=parsed.target_date_int,
+                    citation_keys=parsed.citation_keys,
+                    top_k=top_k,
+                )
+                latency["sem_cache_ms"] = round((time.perf_counter() - t_sem) * 1000, 2)
+                if sem_clauses is not None:
+                    clauses = [RetrievedClause(**item) for item in sem_clauses]
+                    latency["total_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+                    await self._record_audit_log(
+                        query=query,
+                        target_date_int=parsed.target_date_int or 99991231,
+                        cache_hit=True,
+                        chunk_ids=[c.chunk_id for c in clauses],
+                        latency_ms=latency,
+                    )
+                    return SearchResponse(
+                        query=query,
+                        parsed=parsed,
+                        cache_hit=True,
+                        cache_tier="semantic",
+                        semantic_similarity=sim,
+                        retrieval_strategy=strategy,
+                        latency_ms=latency,
+                        clauses=clauses,
+                    )
+
             t_qdrant = time.perf_counter()
-            candidates = await self.qdrant.hybrid_search(
-                dense_vector=dense_vec,
-                sparse_indices=sparse_vec.indices,
-                sparse_values=sparse_vec.values,
-                target_date_int=parsed.target_date_int,
-                citation_keys=parsed.citation_keys or None,
-                limit=15,
+            candidate_limit = (
+                top_k if effective_mode in ("dense_only", "hybrid_rrf") else max(15, top_k)
             )
-            # Fall back without strict citation filter if exact citation filter returned nothing
-            if not candidates and parsed.citation_keys:
+            if effective_mode == "dense_only":
+                candidates = await self.qdrant.dense_search(
+                    dense_vector=dense_vec,
+                    target_date_int=parsed.target_date_int,
+                    citation_keys=parsed.citation_keys or None,
+                    limit=candidate_limit,
+                )
+                if not candidates and parsed.citation_keys:
+                    candidates = await self.qdrant.dense_search(
+                        dense_vector=dense_vec,
+                        target_date_int=parsed.target_date_int,
+                        citation_keys=None,
+                        limit=candidate_limit,
+                    )
+            else:
                 candidates = await self.qdrant.hybrid_search(
                     dense_vector=dense_vec,
                     sparse_indices=sparse_vec.indices,
                     sparse_values=sparse_vec.values,
                     target_date_int=parsed.target_date_int,
-                    citation_keys=None,
-                    limit=15,
+                    citation_keys=parsed.citation_keys or None,
+                    limit=candidate_limit,
                 )
+                if not candidates and parsed.citation_keys:
+                    candidates = await self.qdrant.hybrid_search(
+                        dense_vector=dense_vec,
+                        sparse_indices=sparse_vec.indices,
+                        sparse_values=sparse_vec.values,
+                        target_date_int=parsed.target_date_int,
+                        citation_keys=None,
+                        limit=candidate_limit,
+                    )
             latency["qdrant_ms"] = round((time.perf_counter() - t_qdrant) * 1000, 2)
 
             if not candidates:
@@ -247,20 +326,25 @@ class GSTHybridSearcher:
                     query=query,
                     parsed=parsed,
                     cache_hit=False,
+                    cache_tier="miss",
+                    retrieval_strategy=strategy,
                     latency_ms=latency,
                     clauses=[],
                 )
 
-            t_rerank = time.perf_counter()
-            candidate_texts = [str(c.payload.get("text", "")) for c in candidates]
-            rerank_scores = await asyncio.to_thread(embedder.rerank, query, candidate_texts)
-            latency["rerank_ms"] = round((time.perf_counter() - t_rerank) * 1000, 2)
-
-            paired = sorted(
-                zip(candidates, rerank_scores, strict=True),
-                key=lambda item: item[1],
-                reverse=True,
-            )[:top_k]
+            if effective_mode == "hybrid_rerank":
+                t_rerank = time.perf_counter()
+                candidate_texts = [str(c.payload.get("text", "")) for c in candidates]
+                rerank_scores = await asyncio.to_thread(embedder.rerank, query, candidate_texts)
+                latency["rerank_ms"] = round((time.perf_counter() - t_rerank) * 1000, 2)
+                paired = sorted(
+                    zip(candidates, rerank_scores, strict=True),
+                    key=lambda item: item[1],
+                    reverse=True,
+                )[:top_k]
+            else:
+                latency["rerank_ms"] = 0.0
+                paired = [(hit, hit.score) for hit in candidates[:top_k]]
 
             matched_keys = list(
                 {
@@ -298,10 +382,19 @@ class GSTHybridSearcher:
 
             latency["total_ms"] = round((time.perf_counter() - t0) * 1000, 2)
 
-            if self.redis is not None and clauses:
-                payload = {"clauses": [asdict(c) for c in clauses]}
+            if cache_eligible and self.redis is not None and clauses:
+                serialized = [asdict(c) for c in clauses]
                 await self.redis.setex(
-                    cache_key, self.settings.cache_ttl_seconds, json.dumps(payload)
+                    cache_key,
+                    self.settings.cache_ttl_seconds,
+                    json.dumps({"clauses": serialized}),
+                )
+                await self.semantic_cache.store(
+                    dense_vector=dense_vec,
+                    target_date_int=parsed.target_date_int,
+                    citation_keys=parsed.citation_keys,
+                    top_k=top_k,
+                    clauses=serialized,
                 )
 
             await self._record_audit_log(
@@ -315,6 +408,8 @@ class GSTHybridSearcher:
                 query=query,
                 parsed=parsed,
                 cache_hit=False,
+                cache_tier="miss",
+                retrieval_strategy=strategy,
                 latency_ms=latency,
                 clauses=clauses,
             )

@@ -93,17 +93,28 @@ class QdrantHybridStore:
             wait=True,
         )
 
-    async def hybrid_search(
-        self,
-        dense_vector: list[float],
-        sparse_indices: list[int],
-        sparse_values: list[float],
-        target_date_int: int | None = None,
-        doc_types: list[str] | None = None,
-        citation_keys: list[str] | None = None,
-        limit: int = 30,
-    ) -> list[HybridSearchHit]:
-        """Run Qdrant RRF fusion over dense + BM25 sparse vectors with temporal filter."""
+    async def mark_superseded(
+        self, chunk_ids: list[str], effective_to_int: int
+    ) -> None:
+        """Close validity interval on superseded Qdrant chunks without re-embedding."""
+        if not chunk_ids:
+            return
+        point_ids: list[int | str | uuid.UUID] = [
+            self.point_id_for_chunk(cid) for cid in chunk_ids
+        ]
+        await self.client.set_payload(
+            collection_name=self.collection_name,
+            payload={"effective_to": effective_to_int, "is_current": False},
+            points=point_ids,
+            wait=True,
+        )
+
+    @staticmethod
+    def _build_filter(
+        target_date_int: int | None,
+        doc_types: list[str] | None,
+        citation_keys: list[str] | None,
+    ) -> models.Filter | None:
         must_conditions: list[models.Condition] = []
 
         if target_date_int is not None:
@@ -142,7 +153,47 @@ class QdrantHybridStore:
                 )
             )
 
-        query_filter = models.Filter(must=must_conditions) if must_conditions else None
+        return models.Filter(must=must_conditions) if must_conditions else None
+
+    async def dense_search(
+        self,
+        dense_vector: list[float],
+        target_date_int: int | None = None,
+        doc_types: list[str] | None = None,
+        citation_keys: list[str] | None = None,
+        limit: int = 15,
+    ) -> list[HybridSearchHit]:
+        """Run dense-only vector search (used as baseline in retrieval ablations)."""
+        query_filter = self._build_filter(target_date_int, doc_types, citation_keys)
+        response = await self.client.query_points(
+            collection_name=self.collection_name,
+            query=dense_vector,
+            using=DENSE_VECTOR_NAME,
+            query_filter=query_filter,
+            limit=limit,
+            with_payload=True,
+        )
+        return [
+            HybridSearchHit(
+                chunk_id=str((p.payload or {}).get("chunk_id", p.id)),
+                score=float(p.score),
+                payload=dict(p.payload or {}),
+            )
+            for p in response.points
+        ]
+
+    async def hybrid_search(
+        self,
+        dense_vector: list[float],
+        sparse_indices: list[int],
+        sparse_values: list[float],
+        target_date_int: int | None = None,
+        doc_types: list[str] | None = None,
+        citation_keys: list[str] | None = None,
+        limit: int = 30,
+    ) -> list[HybridSearchHit]:
+        """Run Qdrant RRF fusion over dense + BM25 sparse vectors with temporal filter."""
+        query_filter = self._build_filter(target_date_int, doc_types, citation_keys)
         prefetch_limit = max(limit * 2, 40)
 
         response = await self.client.query_points(

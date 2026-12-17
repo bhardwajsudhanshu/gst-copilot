@@ -1,0 +1,30 @@
+{"id": "gst_01", "query": "What are the restrictions under Rule 86B on use of electronic credit ledger?", "expected_citations": ["CGST_RULE_86B"]}
+{"id": "gst_02", "query": "What does Section 16(2)(aa) require regarding invoice details communicated to recipient?", "expected_citations": ["CGST_SEC_16"]}
+{"id": "gst_03", "query": "When is input tax credit blocked for motor vehicles under Section 17(5)?", "expected_citations": ["CGST_SEC_17"]}
+{"id": "gst_04", "query": "What is the place of supply of services under IGST Section 13?", "expected_citations": ["IGST_SEC_13"]}
+{"id": "gst_05", "query": "Which activities made without consideration are treated as supply under Schedule I?", "expected_citations": ["CGST_SCHEDULE_I"]}
+{"id": "gst_06", "query": "What is the rule for reversal of input tax credit on non-payment within 180 days under Rule 37?", "expected_citations": ["CGST_RULE_37"]}
+{"id": "gst_07", "query": "What are the conditions for blocking electronic credit ledger under Rule 86A?", "expected_citations": ["CGST_RULE_86A"]}
+{"id": "gst_08", "query": "How does Section 9 cover reverse charge levy on notified supplies?", "expected_citations": ["CGST_SEC_9"]}
+{"id": "gst_09", "query": "What is the time of supply of goods under Section 12?", "expected_citations": ["CGST_SEC_12"]}
+{"id": "gst_10", "query": "What are the rules for composition levy eligibility under Section 10?", "expected_citations": ["CGST_SEC_10"]}
+{"id": "gst_11", "query": "What does Section 54 specify regarding refund of tax?", "expected_citations": ["CGST_SEC_54"]}
+{"id": "gst_12", "query": "What are the penalties for specified offences under Section 122?", "expected_citations": ["CGST_SEC_122"]}
+{"id": "gst_13", "query": "How is zero rated supply defined under IGST Section 16?", "expected_citations": ["IGST_SEC_16"]}
+{"id": "gst_14", "query": "What does Rule 88D say about difference in input tax credit available in GSTR-2B and GSTR-3B?", "expected_citations": ["CGST_RULE_88D"]}
+{"id": "gst_15", "query": "What are the threshold limits and conditions for GST registration under Section 22?", "expected_citations": ["CGST_SEC_22"]}
+{"id": "gst_16", "query": "Under Rule 36(4), can a registered person avail input tax credit without invoice details in GSTR-2B?", "expected_citations": ["CGST_RULE_36"]}
+{"id": "gst_17", "query": "What are the conditions for cancellation or suspension of GST registration under Section 29?", "expected_citations": ["CGST_SEC_29"]}
+{"id": "gst_18", "query": "What does Section 50 prescribe for interest on delayed payment of tax?", "expected_citations": ["CGST_SEC_50"]}
+{"id": "gst_19", "query": "When must a registered person issue a tax invoice for supply of goods under Section 31?", "expected_citations": ["CGST_SEC_31"]}
+{"id": "gst_20", "query": "What are the rules for issuance of credit and debit notes under Section 34?", "expected_citations": ["CGST_SEC_34"]}
+{"id": "gst_21", "query": "How is transaction value determined between unrelated parties under Section 15?", "expected_citations": ["CGST_SEC_15"]}
+{"id": "gst_22", "query": "What is the limitation period for issuing a show cause notice in non-fraud cases under Section 73?", "expected_citations": ["CGST_SEC_73"]}
+{"id": "gst_23", "query": "What are the consequences of tax short-paid by reason of fraud or wilful misstatement under Section 74?", "expected_citations": ["CGST_SEC_74"]}
+{"id": "gst_24", "query": "What does Schedule III classify as neither a supply of goods nor a supply of services?", "expected_citations": ["CGST_SCHEDULE_III"]}
+{"id": "gst_25", "query": "How does Section 8 distinguish composite supply from mixed supply?", "expected_citations": ["CGST_SEC_8"]}
+{"id": "gst_26", "query": "What are the e-way bill generation thresholds and rules under Rule 138?", "expected_citations": ["CGST_RULE_138"]}
+{"id": "gst_27", "query": "How is place of supply of goods determined under IGST Section 10?", "expected_citations": ["IGST_SEC_10"]}
+{"id": "gst_28", "query": "What is the order of utilisation of input tax credit across IGST, CGST, and SGST under Section 49A?", "expected_citations": ["CGST_SEC_49A"]}
+{"id": "gst_29", "query": "What were the input tax credit conditions under Section 16 in FY 2021-22?", "expected_citations": ["CGST_SEC_16"]}
+{"id": "gst_30", "query": "What is the punishment for tax evasion exceeding prescribed thresholds under Section 132?", "expected_citations": ["CGST_SEC_132"]}
