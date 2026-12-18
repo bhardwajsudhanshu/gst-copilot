@@ -214,7 +214,9 @@
       </select>
       <button class="pill" id="tabResearch" style="border-color:var(--accent);color:var(--text);" onclick="switchTab('research')">Research Copilot</button>
       <button class="pill" id="tabScn" onclick="switchTab('scn')">SCN / DRC-01 Analyzer</button>
+      <button class="pill" id="tabContract" onclick="switchTab('contract')">Contract Auditor &amp; Word</button>
       <button class="pill" id="tabVault" onclick="switchTab('vault')">Firm Vault (RLS)</button>
+      <button class="pill" id="tabSync" onclick="switchTab('sync')">Regulatory Sync &amp; HITL</button>
       <span class="pill" onclick="showMetrics()">Telemetry (/metrics)</span>
       <div id="statusBadge" class="sub">Ready</div>
     </div>
@@ -244,11 +246,30 @@
     <span class="pill" onclick="loadSampleScn()">Load Sample DRC-01 (FY 2019-20)</span>
   </div>
 
+  <div class="search-bar" id="contractBar" style="display:none; align-items:center;">
+    <input id="contractFileInput" type="file" accept=".docx,.pdf,.txt" style="max-width:220px;" />
+    <input id="contractTextInput" type="text" placeholder="Or paste Vendor MSA / Freight / Lease text for GST &amp; legal audit..." />
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);">
+      <input id="contractUseLlm" type="checkbox" style="width:auto;" /> Vertex AI Memo
+    </label>
+    <button class="primary" onclick="runContractAudit()">Audit Contract</button>
+    <span class="pill" onclick="loadSampleContract()">Sample Vendor MSA</span>
+    <a class="pill" href="/word-addin/taskpane.html" target="_blank" style="text-decoration:none;border-color:var(--accent);color:var(--accent);">Word Sidebar UI</a>
+    <a class="pill" href="/word-addin/manifest.xml" style="text-decoration:none;border-color:var(--green);color:#86efac;">Download manifest.xml</a>
+  </div>
+
   <div class="search-bar" id="vaultBar" style="display:none; align-items:center;">
     <input id="vaultFileInput" type="file" accept="application/pdf" style="max-width:240px;" />
     <input id="vaultTitleInput" type="text" placeholder="Private Memo / Playbook Title (isolated to selected Tenant)..." />
     <button class="primary" onclick="uploadTenantPdf()">Upload to Tenant Vault</button>
     <span class="pill" onclick="loadTenantDocs()">List Visible Docs (RLS)</span>
+  </div>
+
+  <div class="search-bar" id="syncBar" style="display:none; align-items:center;">
+    <button class="primary" onclick="runCbicSync(true)">Scan CBIC / GST Portals ($0 LLM)</button>
+    <button class="pill" onclick="runCbicSync(false)">Sync Local Watch Folder</button>
+    <button class="pill" onclick="loadSyncAndFeedback()">Refresh Sync &amp; HITL Queue</button>
+    <span class="sub" style="margin-left:auto;">Tracks CBIC/GST PDFs via SHA-256 + Tenant HITL Flags</span>
   </div>
 
   <div class="split">
@@ -424,14 +445,21 @@
           .join("");
 
         item.innerHTML = `
-          <div>
-            <span class="badge badge-cit">[${idx + 1}] ${c.citation_key} • p.${c.page_no}</span>
-            <strong style="font-size:12.5px;">${c.section_or_rule}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <span class="badge badge-cit">[${idx + 1}] ${c.citation_key} • p.${c.page_no}</span>
+              <strong style="font-size:12.5px;">${c.section_or_rule}</strong>
+            </div>
+            <button class="pill flag-btn" style="font-size:11px;padding:2px 8px;">Flag Law</button>
           </div>
           <div style="margin-top:4px;">${amends}</div>
           <div class="clause-text"></div>
         `;
         item.querySelector(".clause-text").textContent = c.text;
+        item.querySelector(".flag-btn").onclick = ev => {
+          ev.stopPropagation();
+          flagCitationItem(c.chunk_id, c.citation_key, ev.target);
+        };
         box.appendChild(item);
       });
     }
@@ -446,15 +474,22 @@
         div.className = "claim";
         div.onclick = () => loadPdfPage(cl.doc_id, cl.page_no, cl.bboxes);
         div.innerHTML = `
-          <div>
-            <span class="badge badge-ok">Verified (${Math.round(cl.match_score * 100)}%)</span>
-            <span class="badge badge-cit">${cl.citation_label} • p.${cl.page_no}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <span class="badge badge-ok">Verified (${Math.round(cl.match_score * 100)}%)</span>
+              <span class="badge badge-cit">${cl.citation_label} • p.${cl.page_no}</span>
+            </div>
+            <button class="pill flag-btn" style="font-size:11px;padding:2px 8px;">Flag Citation</button>
           </div>
           <div style="margin-top:5px; font-size:13px;" class="stmt"></div>
           <div class="quote"></div>
         `;
         div.querySelector(".stmt").textContent = cl.statement;
         div.querySelector(".quote").textContent = `"${cl.verbatim_quote}"`;
+        div.querySelector(".flag-btn").onclick = ev => {
+          ev.stopPropagation();
+          flagCitationItem(cl.chunk_id, cl.citation_label, ev.target);
+        };
         claimsBox.appendChild(div);
       });
     }
@@ -518,12 +553,162 @@
     function switchTab(mode) {
       document.getElementById("researchBar").style.display = mode === "research" ? "flex" : "none";
       document.getElementById("scnBar").style.display = mode === "scn" ? "flex" : "none";
+      document.getElementById("contractBar").style.display = mode === "contract" ? "flex" : "none";
       document.getElementById("vaultBar").style.display = mode === "vault" ? "flex" : "none";
-      document.getElementById("scnInsightsCard").style.display = mode === "scn" ? "block" : "none";
+      document.getElementById("syncBar").style.display = mode === "sync" ? "flex" : "none";
+      document.getElementById("scnInsightsCard").style.display =
+        (mode === "scn" || mode === "contract") ? "block" : "none";
       document.getElementById("tabResearch").style.borderColor = mode === "research" ? "var(--accent)" : "var(--border)";
       document.getElementById("tabScn").style.borderColor = mode === "scn" ? "var(--accent)" : "var(--border)";
+      document.getElementById("tabContract").style.borderColor = mode === "contract" ? "var(--accent)" : "var(--border)";
       document.getElementById("tabVault").style.borderColor = mode === "vault" ? "var(--accent)" : "var(--border)";
+      document.getElementById("tabSync").style.borderColor = mode === "sync" ? "var(--accent)" : "var(--border)";
       if (mode === "vault") loadTenantDocs();
+      if (mode === "sync") loadSyncAndFeedback();
+    }
+
+    function loadSampleContract() {
+      document.getElementById("contractTextInput").value =
+        "Master Services Agreement between Apex Software Pvt Ltd (GSTIN: 27AABCU9603R1ZM) and " +
+        "Zenith Logistics & Tech. Vendor will provide multi-branch software support and GTA " +
+        "freight services across India for an all-inclusive fee of Rs. 40,00,000. " +
+        "Disputes shall be settled via arbitration.";
+    }
+
+    async function runContractAudit() {
+      const fi = document.getElementById("contractFileInput");
+      const txt = document.getElementById("contractTextInput").value.trim();
+      const useLlm = document.getElementById("contractUseLlm").checked;
+      const form = new FormData();
+      if (fi.files && fi.files[0]) form.append("file", fi.files[0]);
+      if (txt) form.append("contract_text", txt);
+      form.append("use_llm", useLlm ? "true" : "false");
+      if (!fi.files.length && !txt) return;
+
+      document.getElementById("statusBadge").textContent = "Auditing contract & redacting PII...";
+      document.getElementById("claimsBox").innerHTML = "";
+      document.getElementById("summaryBox").textContent = "Running DPDP PII masking + GST clause audit...";
+
+      const r = await fetch("/contracts/audit", { method: "POST", headers: authHeaders(), body: form });
+      const d = await r.json();
+      if (!r.ok) {
+        document.getElementById("summaryBox").textContent = d.detail || "Contract audit failed";
+        return;
+      }
+
+      renderLatencies(d.latency_ms, false, "miss", null, "contract_audit");
+      renderClauses(d.clauses || []);
+      renderAnswer(d);
+      if (d.clauses && d.clauses.length) {
+        loadPdfPage(d.clauses[0].doc_id, d.clauses[0].page_no, d.clauses[0].bboxes);
+      }
+
+      const red = d.redaction || {};
+      const meta = d.metadata || {};
+      const findingsHtml = (meta.findings || []).map((f, idx) => {
+        const borderCol = f.severity === "ok" ? "var(--green)" : f.severity === "high" ? "#ef4444" : "var(--amber)";
+        return `<div style="margin-top:7px;padding:7px 9px;border-radius:4px;background:rgba(15,23,42,0.75);border-left:3px solid ${borderCol};">` +
+          `<div><strong>[${f.severity.toUpperCase()} • ${f.code}] ${f.title}</strong></div>` +
+          `<div style="color:var(--muted);font-size:12px;margin-top:3px;">${f.finding}</div>` +
+          `<div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;padding:5px 7px;background:#0b1220;border-radius:4px;" id="cf_${idx}"></div>` +
+          `</div>`;
+      }).join("");
+
+      document.getElementById("scnInsightsBox").innerHTML =
+        `<div><span class="badge badge-ok">PII Masked Locally: ${red.total_redacted || 0}</span>` +
+        `<span class="badge badge-cit">${meta.contract_type || "Contract"}</span>` +
+        `<span class="badge badge-amend">Risk Score: ${meta.risk_score ?? 0}/100</span></div>` +
+        findingsHtml;
+      (meta.findings || []).forEach((f, idx) => {
+        const el = document.getElementById(`cf_${idx}`);
+        if (el) el.textContent = "Fallback Clause: " + f.fallback_clause;
+      });
+      document.getElementById("statusBadge").textContent = `Audit: ${d.model_used}`;
+    }
+
+    async function flagCitationItem(chunkId, citationLabel, btnEl) {
+      const reasonInput = window.prompt(
+        `Flag '${citationLabel}' (${chunkId}). Enter reason:\n` +
+        `outdated_law | wrong_citation | incomplete_text | hallucinated_claim | other`,
+        "outdated_law"
+      );
+      if (!reasonInput) return;
+      const valid = ["outdated_law", "wrong_citation", "incomplete_text", "hallucinated_claim", "other"];
+      const reason = valid.includes(reasonInput.trim()) ? reasonInput.trim() : "other";
+      const notes = window.prompt("Optional reviewer notes (e.g. amended notification number):", "") || "";
+      const q = document.getElementById("queryInput").value.trim() || citationLabel || "UI citation review";
+      const r = await fetch("/feedback/citation", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ query_text: q, chunk_id: chunkId, citation_label: citationLabel, reason, notes }),
+      });
+      const d = await r.json();
+      if (r.ok) {
+        btnEl.textContent = "Flagged ✓";
+        btnEl.style.borderColor = "var(--amber)";
+        document.getElementById("statusBadge").textContent = `HITL Flag saved (${d.feedback_id.slice(0, 8)})`;
+      }
+    }
+
+    async function runCbicSync(scanPortals) {
+      document.getElementById("statusBadge").textContent = "Running CBIC SHA-256 sync...";
+      document.getElementById("summaryBox").textContent = "Scanning GST Council / CBIC watch sources (0 LLM credits)...";
+      const r = await fetch("/sync/cbic/run", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ limit: 6, auto_ingest: true, scan_portals: scanPortals }),
+      });
+      const d = await r.json();
+      document.getElementById("summaryBox").textContent =
+        `Sync complete: scanned=${d.scanned_count}, ingested=${d.ingested_count}, ` +
+        `skipped=${d.skipped_count}, failed=${d.failed_count}.`;
+      document.getElementById("statusBadge").textContent = `Sync: +${d.ingested_count} ingested`;
+      await loadSyncAndFeedback();
+    }
+
+    async function reviewFeedback(feedbackId, newStatus) {
+      await fetch(`/feedback/citation/${feedbackId}`, {
+        method: "PATCH",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ status: newStatus }),
+      });
+      await loadSyncAndFeedback();
+    }
+
+    async function loadSyncAndFeedback() {
+      const [syncResp, fbResp] = await Promise.all([
+        fetch("/sync/cbic", { headers: authHeaders() }),
+        fetch("/feedback/citation", { headers: authHeaders() }),
+      ]);
+      const syncData = await syncResp.json();
+      const fbData = await fbResp.json();
+      const box = document.getElementById("clausesBox");
+      box.innerHTML = `<div style="margin-bottom:6px;color:var(--accent);"><strong>CBIC / GST Watcher Ledger (${syncData.count || 0})</strong></div>`;
+      (syncData.items || []).slice(0, 15).forEach(it => {
+        const div = document.createElement("div");
+        div.className = "clause-item";
+        div.innerHTML = `<span class="badge badge-cit">${it.status}</span> <strong>${it.doc_number || it.title}</strong> ` +
+          `<span style="color:var(--muted);">(${it.source_portal}, chunks=${it.chunks_indexed})</span>`;
+        box.appendChild(div);
+      });
+      const fbHeader = document.createElement("div");
+      fbHeader.style.cssText = "margin:12px 0 6px;color:var(--amber);";
+      fbHeader.innerHTML = `<strong>HITL Flagged Citations — Tenant ${fbData.tenant_id || "public"} (${fbData.count || 0})</strong>`;
+      box.appendChild(fbHeader);
+      (fbData.items || []).slice(0, 20).forEach(f => {
+        const div = document.createElement("div");
+        div.className = "clause-item";
+        div.innerHTML = `
+          <div><span class="badge badge-amend">${f.status}</span> <span class="badge badge-cit">${f.reason}</span>
+          <strong>${f.citation_label || f.chunk_id}</strong></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Query: ${f.query_text} ${f.notes ? "— " + f.notes : ""}</div>
+          <div style="margin-top:6px;display:flex;gap:6px;">
+            <button class="pill" style="font-size:11px;padding:2px 8px;" onclick="reviewFeedback('${f.feedback_id}','resolved')">Resolve</button>
+            <button class="pill" style="font-size:11px;padding:2px 8px;" onclick="reviewFeedback('${f.feedback_id}','dismissed')">Dismiss</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
     }
 
     async function uploadTenantPdf() {
@@ -634,11 +819,12 @@
     async function showMetrics() {
       const r = await fetch("/metrics", { headers: authHeaders() });
       const m = await r.json();
+      const b = m.budget ? ` | LLM Budget: ${m.budget.llm_calls_today}/${m.budget.max_llm_calls_per_day}` : "";
       document.getElementById("summaryBox").textContent =
         `Tenant: ${m.tenant_id || "public"} | Requests: ${m.requests_recorded} | ` +
         `Cache Hit Rate: ${Math.round(m.cache_hit_rate * 100)}% ` +
         `(exact=${m.cache_breakdown.exact}, semantic=${m.cache_breakdown.semantic}, miss=${m.cache_breakdown.miss}) | ` +
-        `Total p50=${m.total_p50_ms}ms p95=${m.total_p95_ms}ms | Avg Grounded Ratio=${m.avg_grounded_ratio}`;
+        `Total p50=${m.total_p50_ms}ms p95=${m.total_p95_ms}ms | Avg Grounded Ratio=${m.avg_grounded_ratio}${b}`;
     }
 
     document.getElementById("queryInput").addEventListener("keydown", e => {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>c3f4a19b-8e2d-4c87-a6d2-2f95c1e80b42</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>GST Compliance Copilot (India)</ProviderName>
+  <DefaultLocale>en-IN</DefaultLocale>
+  <DisplayName DefaultValue="GST Compliance Copilot" />
+  <Description DefaultValue="Audit Indian commercial contracts for GST risks (Sec 16(2)(aa), RCM, HSN/SAC, ISD) and insert citation-verified fallback clauses directly in Word." />
+  <IconUrl DefaultValue="http://127.0.0.1:8002/word-addin/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="http://127.0.0.1:8002/word-addin/icon-64.png" />
+  <SupportUrl DefaultValue="http://127.0.0.1:8002/" />
+  <AppDomains>
+    <AppDomain>http://127.0.0.1:8002</AppDomain>
+    <AppDomain>http://localhost:8002</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document" />
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="WordApi" MinVersion="1.1" />
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="http://127.0.0.1:8002/word-addin/taskpane.html" />
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>

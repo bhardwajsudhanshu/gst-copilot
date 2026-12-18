@@ -5,6 +5,7 @@ Bitemporal, multi-tenant, citation-locked Indian GST compliance copilot and Show
 ## Documentation & Engineering Guides
 * [Project Pitch, Business & Problem-Solving Overview](docs/PROJECT_PITCH_AND_OVERVIEW.md)
 * [Technical Deep Dive & Google/Microsoft Interview Guide](docs/TECHNICAL_DEEP_DIVE_AND_INTERVIEW_GUIDE.md)
+* [3-Minute Live Demo & Interview Pitch Script](docs/DEMO_AND_PITCH_SCRIPT.md)
 * [Complete Step-by-Step Build Log & Changelog](docs/BUILD_LOG_AND_CHANGELOG.md)
 * Architecture Decision Records: [ADR-001](docs/adr/001-bitemporal-hybrid-architecture.md) | [ADR-002](docs/adr/002-semantic-cache-and-bitemporal-superseding.md) | [ADR-003](docs/adr/003-scn-dpdp-redaction-and-rls-tenancy.md)
 
@@ -27,7 +28,7 @@ alembic upgrade head
 #    F:\projects\gst-copilot\credentials\gcp-service-account.json
 #    (Authenticates to Vertex AI Gemini in asia-south1 Mumbai; no API key in .env)
 
-# 4. Run full quality & unit test suite (34 tests)
+# 4. Run full quality & unit test suite (42 tests)
 ruff check src tests
 mypy src
 pytest -v

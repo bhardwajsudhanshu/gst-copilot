@@ -74,12 +74,20 @@ services:
       redis:
         condition: service_healthy
     environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATA_DIR: /app/data
+      RAW_PDF_DIR: /app/data/raw_pdfs
+      FASTEMBED_CACHE_PATH: /app/.cache/fastembed
+      HF_HOME: /app/.cache/hf
+      TORCH_HOME: /app/.cache/torch
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gst_admin}:${POSTGRES_PASSWORD:-gst_local_dev_pw}@postgres:5432/${POSTGRES_DB:-gst_copilot}
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
       AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
       JWT_SECRET: ${JWT_SECRET:-dev-gst-copilot-change-in-production}
       GCP_LOCATION: ${GCP_LOCATION:-asia-south1}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      MAX_LLM_CALLS_PER_DAY: ${MAX_LLM_CALLS_PER_DAY:-100}
       GCP_CREDENTIALS_JSON: /app/credentials/gcp-service-account.json
     ports:
       - "8002:8002"
@@ -87,3 +95,8 @@ services:
       - ./data:/app/data
       - ./credentials:/app/credentials:ro
       - ./.cache:/app/.cache
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12

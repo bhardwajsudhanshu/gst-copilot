@@ -21,5 +21,9 @@ logs/
 credentials/*.json
 !credentials/.gitkeep
 
-# IDE
+# IDE & Office scratch files
 .vscode/*.log
+~$*.docx
+*.tmp
+nul
+.DS_Store

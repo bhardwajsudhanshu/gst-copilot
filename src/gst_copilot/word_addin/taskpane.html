@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GST Compliance Copilot — MS Word Add-in</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      font-size: 13px;
+    }
+    h1 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .sub { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    textarea, input, select {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 7px 9px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    button {
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    button.ok { border-color: var(--green); color: #86efac; }
+    .badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-right: 5px;
+      text-transform: uppercase;
+    }
+    .sev-high { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .sev-medium { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .sev-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .clause-box {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 6px 8px;
+      border-radius: 4px;
+      margin: 6px 0;
+      border-left: 2px solid var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <h1>GST Copilot — Word Redliner</h1>
+  <div id="hostStatus" class="sub">Initializing Office.js...</div>
+
+  <div class="card">
+    <div class="row">
+      <select id="tenantSelect" style="margin-bottom:0;" onchange="refreshToken()">
+        <option value="public">Tenant: public</option>
+        <option value="firm_sharma_ca">Tenant: firm_sharma_ca</option>
+        <option value="firm_mehta_tax">Tenant: firm_mehta_tax</option>
+      </select>
+    </div>
+    <textarea id="docText" rows="5" placeholder="Click 'Read Selection / Doc' inside Microsoft Word or paste a vendor contract clause..."></textarea>
+    <div class="row">
+      <button onclick="readFromWord()">Read Selection / Doc</button>
+      <button onclick="loadSampleClause()">Sample Clause</button>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);">
+        <input id="useLlmCheck" type="checkbox" style="width:auto;margin:0;" /> Vertex Memo
+      </label>
+    </div>
+    <div class="row" style="margin-bottom:0;">
+      <button class="primary" onclick="auditInSidebar()">Audit GST Risks</button>
+      <button onclick="lookupCitation()">Verify GST Law</button>
+    </div>
+  </div>
+
+  <div id="resultsBox"></div>
+
+  <script>
+    let isWordHost = false;
+    let jwtToken = null;
+
+    function initHost() {
+      const el = document.getElementById("hostStatus");
+      if (typeof Office !== "undefined" && Office.onReady) {
+        Office.onReady(info => {
+          isWordHost = info && info.host === Office.HostType.Word;
+          el.textContent = isWordHost
+            ? "Connected to Microsoft Word (Live Document Binding Active)"
+            : "Browser Preview Mode (Sideload manifest.xml in Word for 1-click insert)";
+        });
+      } else {
+        el.textContent = "Browser Preview Mode (Office.js host offline)";
+      }
+    }
+
+    async function refreshToken() {
+      const tid = document.getElementById("tenantSelect").value;
+      const r = await fetch("/auth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenant_id: tid, subject: "word-addin-user" }),
+      });
+      if (r.ok) jwtToken = (await r.json()).access_token;
+    }
+
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (jwtToken) h["Authorization"] = `Bearer ${jwtToken}`;
+      return h;
+    }
+
+    async function readFromWord() {
+      if (!isWordHost || typeof Word === "undefined") {
+        document.getElementById("hostStatus").textContent =
+          "Not running inside MS Word — use 'Sample Clause' or paste text above.";
+        return;
+      }
+      await Word.run(async context => {
+        const sel = context.document.getSelection();
+        sel.load("text");
+        await context.sync();
+        if (sel.text && sel.text.trim().length > 5) {
+          document.getElementById("docText").value = sel.text.trim();
+        } else {
+          const body = context.document.body;
+          body.load("text");
+          await context.sync();
+          document.getElementById("docText").value = (body.text || "").trim().slice(0, 6000);
+        }
+      });
+    }
+
+    async function insertIntoWord(clauseText) {
+      if (isWordHost && typeof Word !== "undefined") {
+        await Word.run(async context => {
+          const sel = context.document.getSelection();
+          sel.insertText("\n" + clauseText + "\n", Word.InsertLocation.after);
+          await context.sync();
+        });
+        document.getElementById("hostStatus").textContent = "Inserted fallback clause into Word document!";
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(clauseText);
+        document.getElementById("hostStatus").textContent = "Copied fallback clause to clipboard (Preview Mode).";
+      }
+    }
+
+    function loadSampleClause() {
+      document.getElementById("docText").value =
+        "Master Services Agreement with M/s Zenith Freight & IT Solutions (GSTIN: 27AABCU9603R1ZM). " +
+        "Vendor shall provide custom software development and local GTA goods transport services for " +
+        "an all-inclusive fee of Rs. 25,00,000. Any dispute shall be resolved via arbitration.";
+    }
+
+    async function auditInSidebar() {
+      const text = document.getElementById("docText").value.trim();
+      if (!text) return;
+      const form = new FormData();
+      form.append("contract_text", text);
+      form.append("use_llm", document.getElementById("useLlmCheck").checked ? "true" : "false");
+
+      const box = document.getElementById("resultsBox");
+      box.innerHTML = `<div class="card">Running DPDP PII redaction + GST risk checks...</div>`;
+
+      const r = await fetch("/contracts/audit", { method: "POST", headers: authHeaders(), body: form });
+      const d = await r.json();
+      if (!r.ok) {
+        box.innerHTML = `<div class="card">${d.detail || "Audit failed"}</div>`;
+        return;
+      }
+
+      const meta = d.metadata || {};
+      const red = d.redaction || {};
+      let html = `<div class="card"><strong>${meta.contract_type}</strong><div class="sub" style="margin:4px 0 0;">` +
+        `Risk Score: ${meta.risk_score}/100 • PII Redacted: ${red.total_redacted || 0} • Model: ${d.model_used}</div></div>`;
+
+      (meta.findings || []).forEach((f, idx) => {
+        const sevCls = f.severity === "high" ? "sev-high" : f.severity === "medium" ? "sev-medium" : "sev-ok";
+        html += `<div class="card">` +
+          `<div><span class="badge ${sevCls}">${f.severity}</span><strong>${f.title}</strong></div>` +
+          `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${f.finding}</div>` +
+          `<div class="clause-box" id="fb_${idx}"></div>` +
+          `<button class="ok" onclick="insertIntoWord(document.getElementById('fb_${idx}').textContent)">Insert Fallback Clause in Word</button>` +
+          `</div>`;
+      });
+      box.innerHTML = html;
+      (meta.findings || []).forEach((f, idx) => {
+        document.getElementById(`fb_${idx}`).textContent = f.fallback_clause;
+      });
+    }
+
+    async function lookupCitation() {
+      const q = document.getElementById("docText").value.trim();
+      if (!q) return;
+      const r = await fetch("/search", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ query: q.slice(0, 300), top_k: 4 }),
+      });
+      const d = await r.json();
+      const box = document.getElementById("resultsBox");
+      box.innerHTML = "";
+      (d.clauses || []).forEach((c, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<div><span class="badge sev-ok">${c.citation_key}</span><strong>${c.section_or_rule}</strong></div>` +
+          `<div class="clause-box" id="cit_${idx}"></div>` +
+          `<button class="ok" onclick="insertIntoWord('[${c.citation_key}] ' + document.getElementById('cit_${idx}').textContent)">Insert Statutory Quote</button>`;
+        card.querySelector(`#cit_${idx}`).textContent = c.text;
+        box.appendChild(card);
+      });
+    }
+
+    initHost();
+  </script>
+</body>
+</html>

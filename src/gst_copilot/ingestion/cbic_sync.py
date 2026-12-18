@@ -276,6 +276,11 @@ def _cli() -> None:
     folder.add_argument("--dir", type=Path, default=Path("data/raw_pdfs/updates"))
     folder.add_argument("--effective-from", default=None, help="YYYY-MM-DD")
 
+    watch = sub.add_parser("watch-cbic", help="Scan GST portals/watch dir and auto-ingest diffs")
+    watch.add_argument("--limit", type=int, default=8)
+    watch.add_argument("--dry-run", action="store_true")
+    watch.add_argument("--no-portals", action="store_true")
+
     amend = sub.add_parser("supersede", help="Supersede a provision with a new notification")
     amend.add_argument("--new-doc-id", required=True)
     amend.add_argument("--doc-type", default="notification_ct")
@@ -297,6 +302,17 @@ def _cli() -> None:
         eff = date.fromisoformat(args.effective_from) if args.effective_from else None
         cnt = asyncio.run(sync_updates_folder(args.dir, default_effective_from=eff))
         print(f"[OK] Synced {cnt} chunks from {args.dir}")
+    elif args.cmd == "watch-cbic":
+        from gst_copilot.ingestion.cbic_watcher import run_cbic_watch
+
+        summary = asyncio.run(
+            run_cbic_watch(
+                limit=args.limit,
+                auto_ingest=not args.dry_run,
+                scan_portals=not args.no_portals,
+            )
+        )
+        print(summary)
     elif args.cmd == "supersede":
         res = asyncio.run(
             apply_provision_amendment(

@@ -138,3 +138,52 @@ class QueryAuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class CbicSyncItem(Base):
+    """Tracked CBIC / GST Council notification PDF discovered and synced bitemporally."""
+
+    __tablename__ = "cbic_sync_items"
+
+    sync_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    source_portal: Mapped[str] = mapped_column(String(64), nullable=False, default="cbic")
+    doc_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    doc_number: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    title: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    target_citations: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    local_pdf_path: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    chunks_indexed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="discovered")
+    error_message: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class CitationFeedback(Base):
+    """Human-in-the-loop (HITL) citation / outdated-law flag isolated per firm tenant."""
+
+    __tablename__ = "citation_feedback"
+
+    feedback_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[str] = mapped_column(String(64), nullable=False, default="public", index=True)
+    query_text: Mapped[str] = mapped_column(Text, nullable=False)
+    chunk_id: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    citation_label: Mapped[str] = mapped_column(String(160), nullable=False, default="")
+    reason: Mapped[str] = mapped_column(String(64), nullable=False, default="wrong_citation")
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="open", index=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
