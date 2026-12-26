@@ -202,3 +202,67 @@ def test_legal_chunker_ignores_wrapped_lowercase_section_references(tmp_path: Pa
     assert len(chunks) == 1
     assert chunks[0].citation_key == "CGST_RULE_37"
     assert "section 16.]" in chunks[0].clause_text
+
+
+def test_legal_chunker_routes_historical_version_block_to_footnotes(tmp_path: Path) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    current_lines = [
+        "Rule 138. Information to be furnished prior to commencement of movement of goods.",
+        "(1) A registered person shall furnish information in Part A of FORM GST EWB-01.",
+    ]
+    y = 72
+    for text in current_lines:
+        page.insert_text((72, y), text, fontsize=10)
+        y += 18
+
+    page = doc.new_page()
+    historical_lines = [
+        "* Rule 138 was earlier substituted vide Notification No. 3/2018 dated 23.01.2018 w.e.f.",
+        "01.02.2018. Before substitution, the version was::",
+        "138. Information to be furnished prior to commencement of movement of goods and",
+        "generation of e-way bill -",
+        "(1) Every registered person who causes movement of goods of consignment value",
+        "exceeding fifty thousand rupees shall furnish information in FORM GST EWB-01.",
+    ]
+    y = 72
+    for text in historical_lines:
+        page.insert_text((72, y), text, fontsize=10)
+        y += 18
+
+    page = doc.new_page()
+    continuation_lines = [
+        "** The version of substituted Rule is laid down below",
+        '138. E-way rule-',
+        '"Till such time an e-way bill system is developed and approved by the Council."',
+        "Rule 138A. Documents and devices to be carried by a person-in-charge of a conveyance.",
+        "(1) The person in charge of a conveyance shall carry a tax invoice.",
+    ]
+    y = 72
+    for text in continuation_lines:
+        page.insert_text((72, y), text, fontsize=10)
+        y += 18
+
+    pdf_path = tmp_path / "historical_rule_138.pdf"
+    doc.save(pdf_path)
+    doc.close()
+
+    chunks = LegalPDFChunker().chunk_pdf(
+        pdf_path=pdf_path,
+        doc_id="cgst_history",
+        doc_type="cgst_rule",
+        act_or_rule="CGST Rules 2017",
+    )
+
+    rule_138 = [chunk for chunk in chunks if chunk.citation_key == "CGST_RULE_138"]
+    rule_138a = [chunk for chunk in chunks if chunk.citation_key == "CGST_RULE_138A"]
+    assert len(rule_138) == 1
+    assert len(rule_138a) == 1
+    assert "FORM GST EWB-01" in rule_138[0].clause_text
+    assert "fifty thousand" not in rule_138[0].clause_text
+    assert "E-way rule" not in rule_138[0].clause_text
+    assert "Before substitution, the version was" in rule_138[0].footnotes
+    assert "exceeding fifty thousand rupees" in rule_138[0].footnotes
+    assert "138. E-way rule-" in rule_138[0].footnotes
+    assert "tax invoice" in rule_138a[0].clause_text
+    assert "tax invoice" not in rule_138[0].footnotes

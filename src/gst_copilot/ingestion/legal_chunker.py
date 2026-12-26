@@ -52,6 +52,12 @@ FOOTNOTE_LINE_RE = re.compile(
     re.IGNORECASE,
 )
 LEADING_FOOTNOTE_MARKER_RE = re.compile(r"^\s*\d{1,2}\s*\[\s*(?=[A-Z(\[])")
+HISTORICAL_VERSION_START_RE = re.compile(
+    r"^(?:(?:\*{1,2}\s*)?(?:Rules?|Sections?)\s+\d+[A-Z]{0,2}\b.*"
+    r"\b(?:earlier|previously)\s+substituted\b|"
+    r".*\bBefore\s+substitution,\s*the\s+version\s+was)",
+    re.IGNORECASE,
+)
 
 
 def _is_footnote_line(text: str) -> bool:
@@ -342,8 +348,13 @@ class LegalPDFChunker:
             body_lines: list[_LineSpan] = []
             in_footnote = False
             footnote_page: int | None = None
+            in_historical_version = False
             for ln in buffer_lines:
-                if _is_footnote_line(ln.text):
+                if not in_historical_version and HISTORICAL_VERSION_START_RE.match(ln.text.strip()):
+                    in_historical_version = True
+                if in_historical_version:
+                    footnote_lines.append(ln.text)
+                elif _is_footnote_line(ln.text):
                     in_footnote = True
                     footnote_page = ln.page_no
                     footnote_lines.append(ln.text)
