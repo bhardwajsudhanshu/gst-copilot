@@ -128,7 +128,7 @@ Think of the project as a **smart library + fact-checker + legal drafting assist
    - **Qdrant** — the fast "meaning search" database.
    - **Redis** — the fast temporary memory for repeated questions.
 
-The current corpus has **965 clean clauses** from the 518-page compilation, plus **343+ amendment links** to notifications, plus **2024–2026 updates** (like Section 74A, Section 128A, Rule 164, Section 16(5), mandatory ISD Section 20, IMS Section 38, Rule 67B), plus a **GST Rate & RCM notification pack**.
+The current corpus has **843 clean clauses** from the 518-page compilation (plus 15 pack clauses and **327 footnote-derived amendment links / 342 total amendment edges** after separating footnotes from operative text), plus **2024–2026 updates** (like Section 74A, Section 128A, Rule 164, Section 16(5), mandatory ISD Section 20, IMS Section 38, Rule 67B), plus a **GST Rate & RCM notification pack**.
 
 ### Step 2: A User Asks a Question
 
@@ -271,7 +271,7 @@ The user can click any citation to see the proof. There are also **"Flag Citatio
 2. **No proof → Solved.** Every claim links to the exact page and yellow bounding box in the official PDF.
 3. **Old and new law mixed together → Solved.** Bitemporal versioning plus a date selector answers "what was the law on this date?".
 4. **Slow research → Solved.** Hybrid retrieval plus caching gives cited answers in around 60–90 ms; repeated questions in a few milliseconds; similar questions in around 40 ms.
-5. **Notifications and amendments hard to track → Solved.** 343+ amendment links extracted into a queryable graph, plus a watcher that detects new CBIC PDFs and updates the system automatically.
+5. **Notifications and amendments hard to track → Solved.** 327 footnote-derived amendment links (342 total amendment edges) extracted into a queryable graph, plus a watcher that detects new CBIC PDFs and updates the system automatically.
 6. **Client privacy risk → Solved.** Local PII redaction before AI calls, Indian-region AI, and no dependency on consumer AI endpoints.
 7. **Notice reply burden → Solved.** Automated notice parsing, time-limit and amnesty checks, verified reply drafting, and Word export.
 8. **Vendor contract GST risks → Solved.** Rule-based contract audit with suggested clauses, usable inside Microsoft Word.
@@ -292,7 +292,7 @@ The user can click any citation to see the proof. There are also **"Flag Citatio
 - **Enterprise-ready multi-tenancy:** Database-level isolation that was actually tested across two firms.
 - **Cost-efficient:** Local ML models do the heavy lifting; cloud AI is called only for final synthesis with a daily cap.
 - **Measurable quality:** Published evaluation sets (30 cited, 20 conceptual, 10 bitemporal, 16 end-to-end) show 100% recall on cited queries, 100% bitemporal accuracy, and perfect out-of-scope refusals.
-- **Well engineered:** Automated tests (42), linting, type checking, migrations, CI, Docker packaging, health checks, and monitoring.
+- **Well engineered:** Automated tests (47), linting, type checking, migrations, CI, Docker packaging, health checks, and monitoring.
 - **Extensible:** Clean separation of ingestion, retrieval, LLM, privacy, notices, contracts, and auth means new features (for example more Acts or new notice types) can be added without rewriting everything.
 
 ---

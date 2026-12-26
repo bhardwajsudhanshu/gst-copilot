@@ -40,7 +40,7 @@ How `LegalPDFChunker` works:
 4. **Proviso / Sub-section Boundary Splitting:** When a section exceeds `max_chunk_chars=1800`, `_split_oversized_lines()` splits strictly at `Provided that`, `Explanation`, or sub-section `(1)`, `(2)` boundaries—never mid-sentence.
 5. **Normalized Coordinate Serialization:** `_merge_line_bboxes()` merges consecutive lines per page into compact bounding rectangles and stores both raw points and resolution-independent `[0..1]` ratios (`nx0, ny0, nx1, ny1`) for `pdf.js`.
 
-**Verified corpus stats (`cgst_igst_2024_05`):** `518` pages $\rightarrow$ **`965` clean clauses** stored identically in PostgreSQL and Qdrant.
+**Verified corpus stats (`cgst_igst_2024_05`):** `518` pages $\rightarrow$ **`843` clean main clauses** (`217` with separated footnote text, plus `15` pack clauses; `858` total chunks) stored identically in PostgreSQL and Qdrant.
 
 ---
 
@@ -50,7 +50,7 @@ Legal AI must answer **"What did the law say on date $T$?"** as well as **"What 
 1. **`LegalDocument`:** Tracks canonical `doc_id`, `doc_type`, `doc_number`, `effective_date`, `sha256` (deduplication), and `local_pdf_path`.
 2. **`ProvisionVersion`:** Tracks `citation_key`, `version_num`, `effective_from` (`Date`), `effective_to` (`Date | None`), `is_current` (`bool`), `status` (`active | amended | omitted`), `amended_by_doc_id`, `chunk_id`, `page_no`, `bbox_json`, and `clause_text`. Composite indexes on `(citation_key, effective_from, effective_to)` and `(citation_key, is_current)` ensure sub-millisecond lookups.
 3. **`AmendmentEdge`:** Directed graph edges `(source_doc_id, target_citation_key, relation, effective_date, notes)`.
-   - `amendment_extractor.py` parses CBIC footnotes (`Substituted / Inserted / Omitted w.e.f. DD.MM.YYYY vide Notification No. ...`) from bare acts into `LegalDocument` stubs + `AmendmentEdge` rows (**`343` edges extracted across `68` document records**).
+   - `amendment_extractor.py` parses CBIC footnotes (`Substituted / Inserted / Omitted w.e.f. DD.MM.YYYY vide Notification No. ...`) from bare acts (and separated `ProvisionVersion.footnotes`) into `LegalDocument` stubs + `AmendmentEdge` rows (**`327` footnote-derived edges across `70` notification stub records; `342` total edges including `15` bitemporal pack edges**).
 4. **Point-in-Time Superseding (`apply_provision_amendment` in `cbic_sync.py`):**
    - Closes prior active `ProvisionVersion` rows (`effective_to = new_effective_from - 1 day`, `is_current = False`).
    - Updates only those superseded points in Qdrant via `client.set_payload(...)` (`effective_to = YYYYMMDD`, `is_current = False`) — **zero full-corpus re-embedding**.
@@ -105,7 +105,7 @@ Instead of wasting an LLM call (300–800 ms) just to parse user intent:
 
 ## 3. Verified Evaluation & Ablation Benchmarks
 
-All benchmarks below were executed directly against the **`965`-clause** live Qdrant + PostgreSQL index (`use_cache=False`, `top_k=6`):
+All benchmarks below were executed directly against the **`965`-clause** live Qdrant + PostgreSQL index at the time of that evaluation (`use_cache=False`, `top_k=6`); the current re-chunked corpus is **`843` main + `15` pack clauses** (`858` total), with the latest 30-question fresh retrieval/QA run in `qa_results/`:
 
 ### 3.1 Cited / Mixed Statutory Benchmark (`evals/gst_golden_30.jsonl`, `n=30`)
 

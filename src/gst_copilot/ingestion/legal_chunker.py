@@ -341,14 +341,17 @@ class LegalPDFChunker:
             footnote_lines: list[str] = []
             body_lines: list[_LineSpan] = []
             in_footnote = False
+            footnote_page: int | None = None
             for ln in buffer_lines:
                 if _is_footnote_line(ln.text):
                     in_footnote = True
+                    footnote_page = ln.page_no
                     footnote_lines.append(ln.text)
-                elif in_footnote and ln.is_italic:
+                elif in_footnote and (ln.page_no == footnote_page or ln.is_italic):
                     footnote_lines.append(ln.text)
                 else:
                     in_footnote = False
+                    footnote_page = None
                     body_lines.append(ln)
             full_text = "\n".join(ln.text for ln in body_lines).strip()
             if len(full_text) < 20:

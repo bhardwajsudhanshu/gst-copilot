@@ -116,7 +116,6 @@ def test_legal_chunker_separates_footnotes_from_clause_text(tmp_path: Path) -> N
         (72, y),
         "read with Notification No. 20/2022-CT dated 28.09.2022.",
         fontsize=8,
-        fontname="heit",
     )
     pdf_path = tmp_path / "with_footnote.pdf"
     doc.save(pdf_path)

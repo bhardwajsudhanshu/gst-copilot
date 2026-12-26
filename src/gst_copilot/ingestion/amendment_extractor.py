@@ -18,7 +18,7 @@ from gst_copilot.db.session import get_session_factory
 # "1 Substituted (w.e.f. 01.10.2022) vide Notification No. 19/2022- CT dated 28.09.2022"
 # "1 Inserted (w.e.f. 01.01.2021) vide Notification No. 94/2020-CT dated 22.12.2020"
 FOOTNOTE_AMEND_RE = re.compile(
-    r"(Substituted|Inserted|Omitted)\s*"
+    r"(Substituted|Inserted|Omitted)[ \t]*"
     r"(?:\(\s*w\.e\.f\.?\s*(\d{2}[./-]\d{2}[./-]\d{4})\s*\)|w\.e\.f\.?\s*(\d{2}[./-]\d{2}[./-]\d{4}))?"
     r"[^\n]*?Notification\s+No\.?\s*(\d+/\d{4})\s*[-–]?\s*(CT(?:\(R\)|R|\s*Rate)?|IT(?:\(R\))?)?"
     r"(?:\s+dated\s+(\d{2}[./-]\d{2}[./-]\d{4}))?",

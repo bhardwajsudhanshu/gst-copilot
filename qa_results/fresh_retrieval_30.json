@@ -4,19 +4,19 @@
     "in_scope": 26,
     "out_of_scope": 4,
     "in_scope_hit6": 26,
-    "in_scope_top1_hit": 25,
-    "in_scope_mrr6": 0.981,
-    "in_scope_content_ok": 19,
-    "in_scope_hint_groups_hit": 60,
+    "in_scope_top1_hit": 26,
+    "in_scope_mrr6": 1.0,
+    "in_scope_content_ok": 20,
+    "in_scope_hint_groups_hit": 61,
     "in_scope_hint_groups_total": 67,
-    "latency_all_p50_ms": 166.78,
-    "latency_all_p95_ms": 2246.3,
+    "latency_all_p50_ms": 170.03,
+    "latency_all_p95_ms": 1498.98,
     "cited_count": 17,
-    "cited_p50_ms": 104.84,
-    "cited_p95_ms": 168.75,
+    "cited_p50_ms": 89.89,
+    "cited_p95_ms": 175.63,
     "conceptual_count": 13,
-    "conceptual_p50_ms": 1991.15,
-    "conceptual_p95_ms": 2246.3
+    "conceptual_p50_ms": 1390.32,
+    "conceptual_p95_ms": 1498.98
   },
   "rows": [
     {
@@ -37,21 +37,21 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 1571.17,
-      "wall_ms": 1605.78,
+      "total_ms": 1461.58,
+      "wall_ms": 1530.23,
       "strategy": "hybrid_rrf_cited",
       "latency": {
-        "router_ms": 0.04,
-        "embed_ms": 1342.75,
-        "qdrant_ms": 67.32,
+        "router_ms": 0.03,
+        "embed_ms": 1224.95,
+        "qdrant_ms": 76.9,
         "rerank_ms": 0.0,
-        "graph_ms": 160.89,
-        "total_ms": 1571.17
+        "graph_ms": 159.55,
+        "total_ms": 1461.58
       },
       "top_clauses": [
         {
           "key": "CGST_RULE_86B",
-          "page": 231,
+          "page": 230,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
@@ -78,7 +78,6 @@
         "CGST_SEC_16",
         "CGST_SEC_16",
         "CGST_SEC_16",
-        "CGST_SEC_16",
         "CGST_SEC_16"
       ],
       "top1_hit": true,
@@ -87,16 +86,16 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 54.85,
-      "wall_ms": 82.7,
+      "total_ms": 88.75,
+      "wall_ms": 114.75,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.04,
-        "embed_ms": 35.66,
-        "qdrant_ms": 11.95,
+        "embed_ms": 55.42,
+        "qdrant_ms": 18.53,
         "rerank_ms": 0.0,
-        "graph_ms": 7.03,
-        "total_ms": 54.85
+        "graph_ms": 14.6,
+        "total_ms": 88.75
       },
       "top_clauses": [
         {
@@ -123,13 +122,6 @@
         {
           "key": "CGST_SEC_16",
           "page": 65,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 16: Eligibility and conditions for taking input tax credit"
-        },
-        {
-          "key": "CGST_SEC_16",
-          "page": 66,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 16: Eligibility and conditions for taking input tax credit"
@@ -156,7 +148,6 @@
         "CGST_SEC_17",
         "CGST_SEC_17",
         "CGST_SEC_17",
-        "CGST_SEC_17",
         "CGST_SEC_17"
       ],
       "top1_hit": true,
@@ -165,28 +156,28 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 62.88,
-      "wall_ms": 89.56,
+      "total_ms": 82.67,
+      "wall_ms": 94.55,
       "strategy": "hybrid_rrf_cited",
       "latency": {
-        "router_ms": 0.04,
-        "embed_ms": 41.85,
-        "qdrant_ms": 15.54,
+        "router_ms": 0.03,
+        "embed_ms": 65.08,
+        "qdrant_ms": 12.0,
         "rerank_ms": 0.0,
-        "graph_ms": 5.3,
-        "total_ms": 62.88
+        "graph_ms": 5.43,
+        "total_ms": 82.67
       },
       "top_clauses": [
         {
           "key": "CGST_SEC_17",
-          "page": 68,
+          "page": 67,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 17: Apportionment of credit and blocked credits"
         },
         {
           "key": "CGST_SEC_17",
-          "page": 67,
+          "page": 68,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 17: Apportionment of credit and blocked credits"
@@ -211,13 +202,6 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 17: Apportionment of credit and blocked credits"
-        },
-        {
-          "key": "CGST_SEC_17",
-          "page": 70,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 17: Apportionment of credit and blocked credits"
         }
       ]
     },
@@ -234,7 +218,6 @@
         "IGST_SEC_13",
         "IGST_SEC_13",
         "IGST_SEC_13",
-        "IGST_SEC_13",
         "IGST_SEC_13"
       ],
       "top1_hit": true,
@@ -243,28 +226,21 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 78.08,
-      "wall_ms": 105.81,
+      "total_ms": 84.14,
+      "wall_ms": 97.41,
       "strategy": "hybrid_rrf_cited",
       "latency": {
-        "router_ms": 0.02,
-        "embed_ms": 53.61,
-        "qdrant_ms": 17.16,
+        "router_ms": 0.03,
+        "embed_ms": 62.76,
+        "qdrant_ms": 14.43,
         "rerank_ms": 0.0,
-        "graph_ms": 7.17,
-        "total_ms": 78.08
+        "graph_ms": 6.81,
+        "total_ms": 84.14
       },
       "top_clauses": [
         {
           "key": "IGST_SEC_13",
           "page": 488,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 13: Place of supply of services where location of supplier or location of recipient is"
-        },
-        {
-          "key": "IGST_SEC_13",
-          "page": 489,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 13: Place of supply of services where location of supplier or location of recipient is"
@@ -292,7 +268,7 @@
         },
         {
           "key": "IGST_SEC_13",
-          "page": 490,
+          "page": 489,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 13: Place of supply of services where location of supplier or location of recipient is"
@@ -309,7 +285,6 @@
       ],
       "returned_keys": [
         "CGST_RULE_37",
-        "CGST_RULE_37",
         "CGST_RULE_37"
       ],
       "top1_hit": true,
@@ -318,25 +293,18 @@
       "content_hint_hits": 2,
       "content_hint_total": 3,
       "content_ok": false,
-      "total_ms": 115.26,
-      "wall_ms": 136.46,
+      "total_ms": 94.79,
+      "wall_ms": 106.09,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 93.51,
-        "qdrant_ms": 14.93,
+        "embed_ms": 74.98,
+        "qdrant_ms": 11.9,
         "rerank_ms": 0.0,
-        "graph_ms": 6.69,
-        "total_ms": 115.26
+        "graph_ms": 7.78,
+        "total_ms": 94.79
       },
       "top_clauses": [
-        {
-          "key": "CGST_RULE_37",
-          "page": 77,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 37: Reversal of input tax credit in the case of non-payment of consideration"
-        },
         {
           "key": "CGST_RULE_37",
           "page": 77,
@@ -371,28 +339,28 @@
       "content_hint_hits": 1,
       "content_hint_total": 2,
       "content_ok": false,
-      "total_ms": 97.34,
-      "wall_ms": 125.34,
+      "total_ms": 73.03,
+      "wall_ms": 85.48,
       "strategy": "hybrid_rrf_cited",
       "latency": {
-        "router_ms": 0.04,
-        "embed_ms": 60.52,
-        "qdrant_ms": 31.26,
+        "router_ms": 0.03,
+        "embed_ms": 54.23,
+        "qdrant_ms": 12.38,
         "rerank_ms": 0.0,
-        "graph_ms": 5.41,
-        "total_ms": 97.34
+        "graph_ms": 6.3,
+        "total_ms": 73.03
       },
       "top_clauses": [
         {
           "key": "CGST_RULE_86A",
-          "page": 230,
+          "page": 229,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86A: Conditions of use of amount available in electronic credit ledger"
         },
         {
           "key": "CGST_RULE_86A",
-          "page": 229,
+          "page": 230,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86A: Conditions of use of amount available in electronic credit ledger"
@@ -418,19 +386,19 @@
       "top1_hit": true,
       "hit6": true,
       "rr": 1.0,
-      "content_hint_hits": 1,
+      "content_hint_hits": 2,
       "content_hint_total": 2,
-      "content_ok": false,
-      "total_ms": 88.46,
-      "wall_ms": 104.35,
+      "content_ok": true,
+      "total_ms": 91.95,
+      "wall_ms": 110.68,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 68.24,
-        "qdrant_ms": 14.82,
+        "embed_ms": 70.2,
+        "qdrant_ms": 12.95,
         "rerank_ms": 0.0,
-        "graph_ms": 5.26,
-        "total_ms": 88.46
+        "graph_ms": 8.59,
+        "total_ms": 91.95
       },
       "top_clauses": [
         {
@@ -449,21 +417,7 @@
         },
         {
           "key": "CGST_RULE_138",
-          "page": 302,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
-        },
-        {
-          "key": "CGST_RULE_138",
-          "page": 312,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
-        },
-        {
-          "key": "CGST_RULE_138",
-          "page": 308,
+          "page": 311,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
@@ -471,6 +425,20 @@
         {
           "key": "CGST_RULE_138",
           "page": 301,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
+        },
+        {
+          "key": "CGST_RULE_138",
+          "page": 309,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
+        },
+        {
+          "key": "CGST_RULE_138",
+          "page": 300,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
@@ -488,7 +456,6 @@
       "returned_keys": [
         "CGST_SEC_73",
         "CGST_SEC_73",
-        "CGST_SEC_73",
         "CGST_SEC_73"
       ],
       "top1_hit": true,
@@ -497,25 +464,18 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 83.77,
-      "wall_ms": 106.82,
+      "total_ms": 86.34,
+      "wall_ms": 96.11,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 64.47,
-        "qdrant_ms": 13.02,
+        "embed_ms": 68.98,
+        "qdrant_ms": 11.29,
         "rerank_ms": 0.0,
-        "graph_ms": 6.12,
-        "total_ms": 83.77
+        "graph_ms": 5.92,
+        "total_ms": 86.34
       },
       "top_clauses": [
-        {
-          "key": "CGST_SEC_73",
-          "page": 325,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 73: Determination of tax not paid or short paid or erroneously refunded or input"
-        },
         {
           "key": "CGST_SEC_73",
           "page": 324,
@@ -550,10 +510,10 @@
       "returned_keys": [
         "CGST_SEC_17",
         "CGST_SEC_17",
-        "CGST_SEC_17",
+        "CGST_RULE_38",
         "CGST_SEC_16",
-        "CGST_SEC_19",
-        "CGST_RULE_40"
+        "CGST_RULE_40",
+        "CGST_SEC_19"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -561,16 +521,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 3,
       "content_ok": false,
-      "total_ms": 1991.15,
-      "wall_ms": 2003.91,
+      "total_ms": 2121.56,
+      "wall_ms": 2133.79,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
         "router_ms": 0.02,
-        "embed_ms": 55.36,
-        "qdrant_ms": 36.05,
-        "rerank_ms": 1892.1,
-        "graph_ms": 7.48,
-        "total_ms": 1991.15
+        "embed_ms": 42.41,
+        "qdrant_ms": 19.35,
+        "rerank_ms": 2017.76,
+        "graph_ms": 41.87,
+        "total_ms": 2121.56
       },
       "top_clauses": [
         {
@@ -588,11 +548,11 @@
           "title": "Section 17: Apportionment of credit and blocked credits"
         },
         {
-          "key": "CGST_SEC_17",
-          "page": 68,
+          "key": "CGST_RULE_38",
+          "page": 79,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Section 17: Apportionment of credit and blocked credits"
+          "title": "Rule 38: Claim of credit by a banking company or a financial institution"
         },
         {
           "key": "CGST_SEC_16",
@@ -602,18 +562,18 @@
           "title": "Section 16: Eligibility and conditions for taking input tax credit"
         },
         {
-          "key": "CGST_SEC_19",
-          "page": 72,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 19: Taking input tax credit in respect of inputs and capital goods sent for job"
-        },
-        {
           "key": "CGST_RULE_40",
           "page": 81,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 40: Manner of claiming credit in special circumstances"
+        },
+        {
+          "key": "CGST_SEC_19",
+          "page": 72,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 19: Taking input tax credit in respect of inputs and capital goods sent for job"
         }
       ]
     },
@@ -628,11 +588,11 @@
       ],
       "returned_keys": [
         "CGST_SEC_16",
-        "CGST_RULE_37",
         "CGST_RULE_37A",
         "CGST_RULE_37",
         "CGST_SEC_140",
-        "CGST_RULE_68"
+        "CGST_SEC_16",
+        "CGST_SEC_13"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -640,16 +600,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 3,
       "content_ok": false,
-      "total_ms": 1978.1,
-      "wall_ms": 2011.38,
+      "total_ms": 1463.76,
+      "wall_ms": 1474.69,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 169.1,
-        "qdrant_ms": 15.23,
-        "rerank_ms": 1786.45,
-        "graph_ms": 7.16,
-        "total_ms": 1978.1
+        "embed_ms": 98.83,
+        "qdrant_ms": 18.25,
+        "rerank_ms": 1340.41,
+        "graph_ms": 6.08,
+        "total_ms": 1463.76
       },
       "top_clauses": [
         {
@@ -658,13 +618,6 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 16: Eligibility and conditions for taking input tax credit"
-        },
-        {
-          "key": "CGST_RULE_37",
-          "page": 77,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 37: Reversal of input tax credit in the case of non-payment of consideration"
         },
         {
           "key": "CGST_RULE_37A",
@@ -688,11 +641,18 @@
           "title": "Section 140: Transitional arrangements for input tax credit"
         },
         {
-          "key": "CGST_RULE_68",
-          "page": 203,
+          "key": "CGST_SEC_16",
+          "page": 65,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Rule 68: Notice to non-filers of returns "
+          "title": "Section 16: Eligibility and conditions for taking input tax credit"
+        },
+        {
+          "key": "CGST_SEC_13",
+          "page": 50,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 13: Time of Supply of Services"
         }
       ]
     },
@@ -706,11 +666,11 @@
       ],
       "returned_keys": [
         "CGST_RULE_86B",
+        "CGST_SEC_49",
+        "CGST_SEC_29",
         "CGST_SEC_43",
         "CGST_SEC_42",
-        "CGST_SEC_18",
-        "CGST_SEC_50",
-        "CGST_SEC_49"
+        "CGST_RULE_86B"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -718,16 +678,16 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 2158.22,
-      "wall_ms": 2185.25,
+      "total_ms": 1498.98,
+      "wall_ms": 1521.32,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 115.39,
-        "qdrant_ms": 15.67,
-        "rerank_ms": 2018.65,
-        "graph_ms": 8.31,
-        "total_ms": 2158.22
+        "embed_ms": 132.58,
+        "qdrant_ms": 16.05,
+        "rerank_ms": 1344.54,
+        "graph_ms": 5.63,
+        "total_ms": 1498.98
       },
       "top_clauses": [
         {
@@ -736,6 +696,20 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
+        },
+        {
+          "key": "CGST_SEC_49",
+          "page": 223,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 49: Payment of tax, interest, penalty and other amounts"
+        },
+        {
+          "key": "CGST_SEC_29",
+          "page": 111,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 29: Cancellation 1[or suspension] of registration"
         },
         {
           "key": "CGST_SEC_43",
@@ -752,25 +726,11 @@
           "title": "Section 42: Matching, reversal and reclaim of input tax credit. "
         },
         {
-          "key": "CGST_SEC_18",
-          "page": 71,
+          "key": "CGST_RULE_86B",
+          "page": 230,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Section 18: Availability of credit in special circumstances"
-        },
-        {
-          "key": "CGST_SEC_50",
-          "page": 225,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 50: Interest on delayed payment of tax"
-        },
-        {
-          "key": "CGST_SEC_49",
-          "page": 221,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 49: Payment of tax, interest, penalty and other amounts"
+          "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
         }
       ]
     },
@@ -783,38 +743,31 @@
         "CGST_SEC_17"
       ],
       "returned_keys": [
+        "CGST_SEC_17",
         "GST_SAC_9963",
-        "CGST_SEC_17",
-        "CGST_SEC_17",
-        "CGST_RULE_40",
+        "CGST_RULE_42",
         "CGST_RULE_117",
+        "CGST_SEC_16",
         "CGST_RULE_36"
       ],
-      "top1_hit": false,
+      "top1_hit": true,
       "hit6": true,
-      "rr": 0.5,
+      "rr": 1.0,
       "content_hint_hits": 2,
       "content_hint_total": 3,
       "content_ok": false,
-      "total_ms": 2206.17,
-      "wall_ms": 2241.72,
+      "total_ms": 1489.47,
+      "wall_ms": 1501.3,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.02,
-        "embed_ms": 66.74,
-        "qdrant_ms": 64.49,
-        "rerank_ms": 2066.88,
-        "graph_ms": 7.71,
-        "total_ms": 2206.17
+        "router_ms": 0.03,
+        "embed_ms": 115.55,
+        "qdrant_ms": 22.58,
+        "rerank_ms": 1343.25,
+        "graph_ms": 7.91,
+        "total_ms": 1489.47
       },
       "top_clauses": [
-        {
-          "key": "GST_SAC_9963",
-          "page": 1,
-          "eff_from": 20171115,
-          "eff_to": 99991231,
-          "title": "SAC 9963 / 996331: Restaurant Services (5% without ITC)"
-        },
         {
           "key": "CGST_SEC_17",
           "page": 68,
@@ -823,18 +776,18 @@
           "title": "Section 17: Apportionment of credit and blocked credits"
         },
         {
-          "key": "CGST_SEC_17",
-          "page": 70,
-          "eff_from": 20170701,
+          "key": "GST_SAC_9963",
+          "page": 1,
+          "eff_from": 20171115,
           "eff_to": 99991231,
-          "title": "Section 17: Apportionment of credit and blocked credits"
+          "title": "SAC 9963 / 996331: Restaurant Services (5% without ITC)"
         },
         {
-          "key": "CGST_RULE_40",
-          "page": 82,
+          "key": "CGST_RULE_42",
+          "page": 86,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Rule 40: Manner of claiming credit in special circumstances"
+          "title": "Rule 42: Manner of determination of input tax credit in respect of inputs or input services"
         },
         {
           "key": "CGST_RULE_117",
@@ -842,6 +795,13 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 117: Tax or duty credit carried forward under any existing law or on goods held in"
+        },
+        {
+          "key": "CGST_SEC_16",
+          "page": 64,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 16: Eligibility and conditions for taking input tax credit"
         },
         {
           "key": "CGST_RULE_36",
@@ -863,10 +823,10 @@
       "returned_keys": [
         "CGST_SCHEDULE_III",
         "CGST_SCHEDULE_I",
-        "CGST_SEC_17",
-        "CGST_SEC_17",
         "CGST_SCHEDULE_II",
-        "CGST_SEC_143"
+        "CGST_SEC_17",
+        "IGST_SEC_7",
+        "CGST_SEC_15"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -874,16 +834,16 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 2031.96,
-      "wall_ms": 2051.83,
+      "total_ms": 1306.93,
+      "wall_ms": 1319.09,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 109.42,
-        "qdrant_ms": 78.54,
-        "rerank_ms": 1837.38,
-        "graph_ms": 6.43,
-        "total_ms": 2031.96
+        "embed_ms": 119.36,
+        "qdrant_ms": 16.27,
+        "rerank_ms": 1164.55,
+        "graph_ms": 6.58,
+        "total_ms": 1306.93
       },
       "top_clauses": [
         {
@@ -901,11 +861,11 @@
           "title": "SCHEDULE I [See section 7]"
         },
         {
-          "key": "CGST_SEC_17",
-          "page": 70,
+          "key": "CGST_SCHEDULE_II",
+          "page": 30,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Section 17: Apportionment of credit and blocked credits"
+          "title": "SCHEDULE II [See section 7]"
         },
         {
           "key": "CGST_SEC_17",
@@ -915,18 +875,18 @@
           "title": "Section 17: Apportionment of credit and blocked credits"
         },
         {
-          "key": "CGST_SCHEDULE_II",
-          "page": 30,
+          "key": "IGST_SEC_7",
+          "page": 480,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "SCHEDULE II [See section 7]"
+          "title": "Section 7: Inter-State supply"
         },
         {
-          "key": "CGST_SEC_143",
-          "page": 440,
+          "key": "CGST_SEC_15",
+          "page": 52,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Section 143: Job work procedure"
+          "title": "Section 15: Value of Taxable Supply"
         }
       ]
     },
@@ -942,9 +902,9 @@
         "CGST_RULE_88D",
         "CGST_SEC_38",
         "CGST_RULE_88C",
-        "CGST_RULE_96",
         "CGST_RULE_61",
-        "CGST_RULE_3"
+        "CGST_RULE_68",
+        "CGST_RULE_96"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -952,16 +912,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 2023.85,
-      "wall_ms": 2056.18,
+      "total_ms": 1491.39,
+      "wall_ms": 1507.22,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.05,
-        "embed_ms": 132.29,
-        "qdrant_ms": 34.44,
-        "rerank_ms": 1850.18,
-        "graph_ms": 6.72,
-        "total_ms": 2023.85
+        "router_ms": 0.03,
+        "embed_ms": 151.4,
+        "qdrant_ms": 21.92,
+        "rerank_ms": 1311.2,
+        "graph_ms": 6.71,
+        "total_ms": 1491.39
       },
       "top_clauses": [
         {
@@ -986,13 +946,6 @@
           "title": "Rule 88C: Manner of dealing with difference in liability reported in statement of"
         },
         {
-          "key": "CGST_RULE_96",
-          "page": 272,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 96: Refund of integrated tax paid on goods 1[or services] exported out of India"
-        },
-        {
           "key": "CGST_RULE_61",
           "page": 194,
           "eff_from": 20170701,
@@ -1000,11 +953,18 @@
           "title": "Rule 61: Form and manner of furnishing of return"
         },
         {
-          "key": "CGST_RULE_3",
-          "page": 42,
+          "key": "CGST_RULE_68",
+          "page": 203,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Rule 3: Intimation for composition levy. "
+          "title": "Rule 68: Notice to non-filers of returns "
+        },
+        {
+          "key": "CGST_RULE_96",
+          "page": 269,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 96: Refund of integrated tax paid on goods 1[or services] exported out of India"
         }
       ]
     },
@@ -1026,30 +986,30 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 111.75,
-      "wall_ms": 159.47,
+      "total_ms": 164.44,
+      "wall_ms": 175.5,
       "strategy": "hybrid_rrf_cited",
       "latency": {
-        "router_ms": 0.04,
-        "embed_ms": 65.33,
-        "qdrant_ms": 38.26,
+        "router_ms": 0.03,
+        "embed_ms": 133.12,
+        "qdrant_ms": 25.93,
         "rerank_ms": 0.0,
-        "graph_ms": 8.04,
-        "total_ms": 111.75
+        "graph_ms": 5.27,
+        "total_ms": 164.44
       },
       "top_clauses": [
         {
           "key": "CGST_SEC_20",
           "page": 73,
           "eff_from": 20170701,
-          "eff_to": 20250331,
+          "eff_to": 99991231,
           "title": "Section 20: Manner of distribution of credit by Input Service Distributor"
         },
         {
           "key": "CGST_SEC_20",
           "page": 74,
           "eff_from": 20170701,
-          "eff_to": 20250331,
+          "eff_to": 99991231,
           "title": "Section 20: Manner of distribution of credit by Input Service Distributor"
         }
       ]
@@ -1063,6 +1023,8 @@
         "CGST_SEC_20"
       ],
       "returned_keys": [
+        "CGST_SEC_20",
+        "CGST_SEC_20",
         "CGST_SEC_20"
       ],
       "top1_hit": true,
@@ -1071,16 +1033,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 120.34,
-      "wall_ms": 154.01,
+      "total_ms": 100.36,
+      "wall_ms": 114.18,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 89.84,
-        "qdrant_ms": 23.64,
+        "embed_ms": 84.2,
+        "qdrant_ms": 10.69,
         "rerank_ms": 0.0,
-        "graph_ms": 6.71,
-        "total_ms": 120.34
+        "graph_ms": 5.35,
+        "total_ms": 100.36
       },
       "top_clauses": [
         {
@@ -1089,6 +1051,20 @@
           "eff_from": 20250401,
           "eff_to": 99991231,
           "title": "Section 20: Mandatory manner of distribution of credit by Input Service Distributor"
+        },
+        {
+          "key": "CGST_SEC_20",
+          "page": 73,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 20: Manner of distribution of credit by Input Service Distributor"
+        },
+        {
+          "key": "CGST_SEC_20",
+          "page": 74,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 20: Manner of distribution of credit by Input Service Distributor"
         }
       ]
     },
@@ -1104,7 +1080,6 @@
         "CGST_SEC_16",
         "CGST_SEC_16",
         "CGST_SEC_16",
-        "CGST_SEC_16",
         "CGST_SEC_16"
       ],
       "top1_hit": true,
@@ -1113,25 +1088,18 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 104.84,
-      "wall_ms": 133.66,
+      "total_ms": 98.64,
+      "wall_ms": 112.0,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.04,
-        "embed_ms": 70.13,
-        "qdrant_ms": 28.04,
+        "embed_ms": 68.37,
+        "qdrant_ms": 23.07,
         "rerank_ms": 0.0,
-        "graph_ms": 6.5,
-        "total_ms": 104.84
+        "graph_ms": 7.0,
+        "total_ms": 98.64
       },
       "top_clauses": [
-        {
-          "key": "CGST_SEC_16",
-          "page": 65,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 16: Eligibility and conditions for taking input tax credit"
-        },
         {
           "key": "CGST_SEC_16",
           "page": 64,
@@ -1141,7 +1109,7 @@
         },
         {
           "key": "CGST_SEC_16",
-          "page": 66,
+          "page": 65,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 16: Eligibility and conditions for taking input tax credit"
@@ -1179,16 +1147,16 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 118.55,
-      "wall_ms": 147.8,
+      "total_ms": 82.15,
+      "wall_ms": 93.17,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 100.03,
-        "qdrant_ms": 13.15,
+        "embed_ms": 66.45,
+        "qdrant_ms": 8.19,
         "rerank_ms": 0.0,
-        "graph_ms": 5.24,
-        "total_ms": 118.55
+        "graph_ms": 7.4,
+        "total_ms": 82.15
       },
       "top_clauses": [
         {
@@ -1222,16 +1190,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 1638.29,
-      "wall_ms": 1689.82,
+      "total_ms": 1497.05,
+      "wall_ms": 1510.31,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.02,
-        "embed_ms": 102.47,
-        "qdrant_ms": 25.28,
-        "rerank_ms": 1500.67,
-        "graph_ms": 9.61,
-        "total_ms": 1638.29
+        "router_ms": 0.03,
+        "embed_ms": 62.75,
+        "qdrant_ms": 17.31,
+        "rerank_ms": 1411.28,
+        "graph_ms": 5.54,
+        "total_ms": 1497.05
       },
       "top_clauses": [
         {
@@ -1291,8 +1259,8 @@
         "GST_RCM_RESIDENTIAL",
         "CGST_SEC_20",
         "IGST_SEC_5",
-        "CGST_SEC_9",
-        "GST_RCM_GTA"
+        "GST_RCM_GTA",
+        "CGST_RULE_37"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -1300,16 +1268,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 1800.26,
-      "wall_ms": 1810.43,
+      "total_ms": 1199.79,
+      "wall_ms": 1211.98,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.1,
-        "embed_ms": 81.46,
-        "qdrant_ms": 46.37,
-        "rerank_ms": 1665.19,
-        "graph_ms": 6.93,
-        "total_ms": 1800.26
+        "router_ms": 0.03,
+        "embed_ms": 109.44,
+        "qdrant_ms": 15.97,
+        "rerank_ms": 1065.48,
+        "graph_ms": 8.66,
+        "total_ms": 1199.79
       },
       "top_clauses": [
         {
@@ -1341,18 +1309,18 @@
           "title": "Section 5: Levy and collection"
         },
         {
-          "key": "CGST_SEC_9",
-          "page": 35,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 9: Levy and collection"
-        },
-        {
           "key": "GST_RCM_GTA",
           "page": 1,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Notif. 13/2017-CT(R) Sl. No. 1 (SAC 9965): GTA Reverse Charge"
+        },
+        {
+          "key": "CGST_RULE_37",
+          "page": 77,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 37: Reversal of input tax credit in the case of non-payment of consideration"
         }
       ]
     },
@@ -1370,7 +1338,7 @@
         "GST_RCM_RESIDENTIAL",
         "CGST_RULE_47A",
         "CGST_RULE_138",
-        "CGST_RULE_43"
+        "CGST_SEC_20"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -1378,16 +1346,16 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 2376.59,
-      "wall_ms": 2387.03,
+      "total_ms": 1119.69,
+      "wall_ms": 1134.85,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.04,
-        "embed_ms": 186.2,
-        "qdrant_ms": 83.0,
-        "rerank_ms": 2099.11,
-        "graph_ms": 8.08,
-        "total_ms": 2376.59
+        "router_ms": 0.02,
+        "embed_ms": 130.6,
+        "qdrant_ms": 18.35,
+        "rerank_ms": 963.34,
+        "graph_ms": 7.16,
+        "total_ms": 1119.69
       },
       "top_clauses": [
         {
@@ -1426,11 +1394,11 @@
           "title": "Rule 138: Information to be furnished prior to commencement of movement of goods"
         },
         {
-          "key": "CGST_RULE_43",
-          "page": 97,
-          "eff_from": 20170701,
+          "key": "CGST_SEC_20",
+          "page": 1,
+          "eff_from": 20250401,
           "eff_to": 99991231,
-          "title": "Rule 43: Manner of determination of input tax credit in respect of capital goods and"
+          "title": "Section 20: Mandatory manner of distribution of credit by Input Service Distributor"
         }
       ]
     },
@@ -1456,16 +1424,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 1604.73,
-      "wall_ms": 1615.76,
+      "total_ms": 1315.25,
+      "wall_ms": 1326.6,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 115.32,
-        "qdrant_ms": 27.84,
-        "rerank_ms": 1454.17,
-        "graph_ms": 7.23,
-        "total_ms": 1604.73
+        "embed_ms": 115.18,
+        "qdrant_ms": 22.72,
+        "rerank_ms": 1169.99,
+        "graph_ms": 7.19,
+        "total_ms": 1315.25
       },
       "top_clauses": [
         {
@@ -1519,12 +1487,12 @@
       "as_of_date": null,
       "expected": [],
       "returned_keys": [
-        "CGST_SEC_10",
-        "CGST_SEC_25",
         "CGST_RULE_86B",
-        "CGST_RULE_88D",
         "CGST_RULE_24",
-        "CGST_SEC_51"
+        "CGST_RULE_88D",
+        "CGST_SEC_25",
+        "CGST_SEC_16",
+        "CGST_SEC_103"
       ],
       "top1_hit": null,
       "hit6": true,
@@ -1532,45 +1500,24 @@
       "content_hint_hits": 0,
       "content_hint_total": 0,
       "content_ok": null,
-      "total_ms": 164.8,
-      "wall_ms": 176.52,
+      "total_ms": 175.63,
+      "wall_ms": 191.25,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 96.8,
-        "qdrant_ms": 62.56,
+        "embed_ms": 129.11,
+        "qdrant_ms": 40.55,
         "rerank_ms": 0.0,
-        "graph_ms": 5.3,
-        "total_ms": 164.8
+        "graph_ms": 5.81,
+        "total_ms": 175.63
       },
       "top_clauses": [
-        {
-          "key": "CGST_SEC_10",
-          "page": 38,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 10: Composition levy"
-        },
-        {
-          "key": "CGST_SEC_25",
-          "page": 106,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 25: Procedure for registration"
-        },
         {
           "key": "CGST_RULE_86B",
           "page": 230,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
-        },
-        {
-          "key": "CGST_RULE_88D",
-          "page": 239,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 88D: Manner of dealing with difference in input tax credit available in"
         },
         {
           "key": "CGST_RULE_24",
@@ -1580,11 +1527,32 @@
           "title": "Rule 24: Migration of persons registered under the existing law. "
         },
         {
-          "key": "CGST_SEC_51",
-          "page": 240,
+          "key": "CGST_RULE_88D",
+          "page": 239,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Section 51: Tax deduction at source"
+          "title": "Rule 88D: Manner of dealing with difference in input tax credit available in"
+        },
+        {
+          "key": "CGST_SEC_25",
+          "page": 106,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 25: Procedure for registration"
+        },
+        {
+          "key": "CGST_SEC_16",
+          "page": 65,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 16: Eligibility and conditions for taking input tax credit"
+        },
+        {
+          "key": "CGST_SEC_103",
+          "page": 365,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 103: Applicability of advance ruling. "
         }
       ]
     },
@@ -1596,11 +1564,11 @@
       "expected": [],
       "returned_keys": [
         "CGST_RULE_3",
+        "CGST_RULE_109",
         "CGST_RULE_63",
         "CGST_RULE_64",
-        "CGST_RULE_61",
-        "CGST_SEC_16",
-        "CGST_SEC_128A"
+        "CGST_RULE_108",
+        "CGST_SEC_16"
       ],
       "top1_hit": null,
       "hit6": true,
@@ -1608,16 +1576,16 @@
       "content_hint_hits": 0,
       "content_hint_total": 0,
       "content_ok": null,
-      "total_ms": 1649.78,
-      "wall_ms": 1657.68,
+      "total_ms": 1390.32,
+      "wall_ms": 1403.63,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.03,
-        "embed_ms": 56.58,
-        "qdrant_ms": 30.65,
-        "rerank_ms": 1556.16,
-        "graph_ms": 6.16,
-        "total_ms": 1649.78
+        "router_ms": 0.02,
+        "embed_ms": 76.16,
+        "qdrant_ms": 19.83,
+        "rerank_ms": 1288.75,
+        "graph_ms": 5.41,
+        "total_ms": 1390.32
       },
       "top_clauses": [
         {
@@ -1626,6 +1594,13 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 3: Intimation for composition levy. "
+        },
+        {
+          "key": "CGST_RULE_109",
+          "page": 397,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 109: Application to the Appellate Authority"
         },
         {
           "key": "CGST_RULE_63",
@@ -1642,11 +1617,11 @@
           "title": "Rule 64: Form and manner of submission of return by persons providing online"
         },
         {
-          "key": "CGST_RULE_61",
-          "page": 194,
+          "key": "CGST_RULE_108",
+          "page": 395,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Rule 61: Form and manner of furnishing of return"
+          "title": "Rule 108: Appeal to the Appellate Authority"
         },
         {
           "key": "CGST_SEC_16",
@@ -1654,13 +1629,6 @@
           "eff_from": 20240927,
           "eff_to": 99991231,
           "title": "Section 16(5): Extended ITC time limit for FY 2017-18 to 2020-21"
-        },
-        {
-          "key": "CGST_SEC_128A",
-          "page": 1,
-          "eff_from": 20241101,
-          "eff_to": 99991231,
-          "title": "Section 128A: Waiver of interest or penalty for FY 2017-18 to 2019-20"
         }
       ]
     },
@@ -1671,12 +1639,12 @@
       "as_of_date": null,
       "expected": [],
       "returned_keys": [
-        "CGST_SEC_152",
-        "CGST_SEC_150",
-        "CGST_SEC_52",
-        "CGST_RULE_80",
         "CGST_SEC_158",
-        "CGST_RULE_130"
+        "CGST_SEC_152",
+        "CGST_SEC_158",
+        "CGST_RULE_80",
+        "CGST_RULE_46",
+        "CGST_SEC_150"
       ],
       "top1_hit": null,
       "hit6": true,
@@ -1684,45 +1652,31 @@
       "content_hint_hits": 0,
       "content_hint_total": 0,
       "content_ok": null,
-      "total_ms": 1874.3,
-      "wall_ms": 1889.82,
+      "total_ms": 1265.92,
+      "wall_ms": 1277.26,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
-        "router_ms": 0.02,
-        "embed_ms": 87.55,
-        "qdrant_ms": 29.67,
-        "rerank_ms": 1747.48,
-        "graph_ms": 9.43,
-        "total_ms": 1874.3
+        "router_ms": 0.03,
+        "embed_ms": 107.37,
+        "qdrant_ms": 17.03,
+        "rerank_ms": 1134.19,
+        "graph_ms": 7.16,
+        "total_ms": 1265.92
       },
       "top_clauses": [
+        {
+          "key": "CGST_SEC_158",
+          "page": 448,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 158: Disclosure of information by a public servant"
+        },
         {
           "key": "CGST_SEC_152",
           "page": 445,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 152: Bar on disclosure of information"
-        },
-        {
-          "key": "CGST_SEC_150",
-          "page": 443,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 150: Obligation to furnish information return "
-        },
-        {
-          "key": "CGST_SEC_52",
-          "page": 243,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 52: Collection of tax at source"
-        },
-        {
-          "key": "CGST_RULE_80",
-          "page": 210,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 80: Annual return "
         },
         {
           "key": "CGST_SEC_158",
@@ -1732,11 +1686,25 @@
           "title": "Section 158: Disclosure of information by a public servant"
         },
         {
-          "key": "CGST_RULE_130",
-          "page": 463,
+          "key": "CGST_RULE_80",
+          "page": 210,
           "eff_from": 20170701,
           "eff_to": 99991231,
-          "title": "Rule 130: Confidentiality of information. "
+          "title": "Rule 80: Annual return "
+        },
+        {
+          "key": "CGST_RULE_46",
+          "page": 147,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 46: Tax invoice"
+        },
+        {
+          "key": "CGST_SEC_150",
+          "page": 443,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 150: Obligation to furnish information return "
         }
       ]
     },
@@ -1748,11 +1716,11 @@
       "expected": [],
       "returned_keys": [
         "CGST_RULE_44A",
-        "IGST_SEC_5",
-        "CGST_SEC_140",
         "CGST_RULE_117",
         "CGST_SEC_140",
-        "CGST_SEC_140"
+        "IGST_SEC_5",
+        "CGST_SEC_140",
+        "CGST_SEC_42"
       ],
       "top1_hit": null,
       "hit6": true,
@@ -1760,16 +1728,16 @@
       "content_hint_hits": 0,
       "content_hint_total": 0,
       "content_ok": null,
-      "total_ms": 2246.3,
-      "wall_ms": 2290.34,
+      "total_ms": 1133.82,
+      "wall_ms": 1145.25,
       "strategy": "hybrid_rerank_conceptual",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 118.23,
-        "qdrant_ms": 28.76,
-        "rerank_ms": 2092.27,
-        "graph_ms": 6.86,
-        "total_ms": 2246.3
+        "embed_ms": 130.08,
+        "qdrant_ms": 16.33,
+        "rerank_ms": 981.4,
+        "graph_ms": 5.86,
+        "total_ms": 1133.82
       },
       "top_clauses": [
         {
@@ -1778,20 +1746,6 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 44A: Manner of reversal of credit of Additional duty of Customs in respect of"
-        },
-        {
-          "key": "IGST_SEC_5",
-          "page": 477,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 5: Levy and collection"
-        },
-        {
-          "key": "CGST_SEC_140",
-          "page": 426,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Section 140: Transitional arrangements for input tax credit"
         },
         {
           "key": "CGST_RULE_117",
@@ -1808,11 +1762,25 @@
           "title": "Section 140: Transitional arrangements for input tax credit"
         },
         {
+          "key": "IGST_SEC_5",
+          "page": 477,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 5: Levy and collection"
+        },
+        {
           "key": "CGST_SEC_140",
           "page": 425,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Section 140: Transitional arrangements for input tax credit"
+        },
+        {
+          "key": "CGST_SEC_42",
+          "page": 178,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 42: Matching, reversal and reclaim of input tax credit. "
         }
       ]
     },
@@ -1826,10 +1794,10 @@
         "CGST_RULE_86B"
       ],
       "returned_keys": [
-        "CGST_RULE_86B",
+        "CGST_RULE_86A",
         "CGST_RULE_86B",
         "CGST_RULE_86A",
-        "CGST_RULE_86A"
+        "CGST_RULE_86B"
       ],
       "top1_hit": true,
       "hit6": true,
@@ -1837,38 +1805,31 @@
       "content_hint_hits": 3,
       "content_hint_total": 4,
       "content_ok": false,
-      "total_ms": 168.75,
-      "wall_ms": 198.16,
+      "total_ms": 133.67,
+      "wall_ms": 150.57,
       "strategy": "hybrid_rrf_cited",
       "latency": {
-        "router_ms": 0.03,
-        "embed_ms": 108.25,
-        "qdrant_ms": 52.87,
+        "router_ms": 0.06,
+        "embed_ms": 113.0,
+        "qdrant_ms": 13.47,
         "rerank_ms": 0.0,
-        "graph_ms": 7.48,
-        "total_ms": 168.75
+        "graph_ms": 7.01,
+        "total_ms": 133.67
       },
       "top_clauses": [
-        {
-          "key": "CGST_RULE_86B",
-          "page": 230,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
-        },
-        {
-          "key": "CGST_RULE_86B",
-          "page": 231,
-          "eff_from": 20170701,
-          "eff_to": 99991231,
-          "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
-        },
         {
           "key": "CGST_RULE_86A",
           "page": 230,
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86A: Conditions of use of amount available in electronic credit ledger"
+        },
+        {
+          "key": "CGST_RULE_86B",
+          "page": 230,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
         },
         {
           "key": "CGST_RULE_86A",
@@ -1876,6 +1837,13 @@
           "eff_from": 20170701,
           "eff_to": 99991231,
           "title": "Rule 86A: Conditions of use of amount available in electronic credit ledger"
+        },
+        {
+          "key": "CGST_RULE_86B",
+          "page": 230,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Rule 86B: Restrictions on use of amount available in electronic credit ledger"
         }
       ]
     },
@@ -1896,16 +1864,16 @@
       "content_hint_hits": 3,
       "content_hint_total": 3,
       "content_ok": true,
-      "total_ms": 146.14,
-      "wall_ms": 175.14,
+      "total_ms": 71.93,
+      "wall_ms": 85.3,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 125.0,
-        "qdrant_ms": 15.88,
+        "embed_ms": 57.03,
+        "qdrant_ms": 9.32,
         "rerank_ms": 0.0,
-        "graph_ms": 5.13,
-        "total_ms": 146.14
+        "graph_ms": 5.46,
+        "total_ms": 71.93
       },
       "top_clauses": [
         {
@@ -1934,16 +1902,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 94.74,
-      "wall_ms": 120.22,
+      "total_ms": 89.89,
+      "wall_ms": 103.77,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 73.26,
-        "qdrant_ms": 14.35,
+        "embed_ms": 57.94,
+        "qdrant_ms": 26.13,
         "rerank_ms": 0.0,
-        "graph_ms": 7.0,
-        "total_ms": 94.74
+        "graph_ms": 5.7,
+        "total_ms": 89.89
       },
       "top_clauses": [
         {
@@ -1964,6 +1932,10 @@
         "CGST_SEC_38"
       ],
       "returned_keys": [
+        "CGST_SEC_38",
+        "CGST_SEC_38",
+        "CGST_SEC_38",
+        "CGST_SEC_38",
         "CGST_SEC_38"
       ],
       "top1_hit": true,
@@ -1972,16 +1944,16 @@
       "content_hint_hits": 2,
       "content_hint_total": 2,
       "content_ok": true,
-      "total_ms": 102.38,
-      "wall_ms": 122.78,
+      "total_ms": 75.3,
+      "wall_ms": 88.07,
       "strategy": "hybrid_rrf_cited",
       "latency": {
         "router_ms": 0.03,
-        "embed_ms": 78.82,
-        "qdrant_ms": 15.21,
+        "embed_ms": 59.42,
+        "qdrant_ms": 10.61,
         "rerank_ms": 0.0,
-        "graph_ms": 8.2,
-        "total_ms": 102.38
+        "graph_ms": 5.13,
+        "total_ms": 75.3
       },
       "top_clauses": [
         {
@@ -1990,6 +1962,34 @@
           "eff_from": 20251001,
           "eff_to": 99991231,
           "title": "Section 38: Communication of details of inward supplies and IMS-governed ITC"
+        },
+        {
+          "key": "CGST_SEC_38",
+          "page": 171,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 38: Communication of details of inward supplies and input tax credit.*"
+        },
+        {
+          "key": "CGST_SEC_38",
+          "page": 172,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 38: Furnishing details of inward supplies. "
+        },
+        {
+          "key": "CGST_SEC_38",
+          "page": 171,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 38: Communication of details of inward supplies and input tax credit.*"
+        },
+        {
+          "key": "CGST_SEC_38",
+          "page": 173,
+          "eff_from": 20170701,
+          "eff_to": 99991231,
+          "title": "Section 38: Furnishing details of inward supplies. "
         }
       ]
     }

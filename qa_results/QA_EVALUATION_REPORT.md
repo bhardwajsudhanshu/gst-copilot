@@ -1,6 +1,6 @@
 # GST Compliance Copilot — 30-Question Performance & Verification Report
 
-**Date of test:** 20 December 2026
+**Date of test:** 26 December 2026
 **Tested API:** `http://127.0.0.1:8002` (`POST /ask`, `top_k = 6`)
 **Question set:** 30 questions (26 in-scope GST questions + 4 out-of-scope questions)
 **Full Q&A file:** [QA_ANSWERS_30.md](QA_ANSWERS_30.md)
@@ -32,17 +32,17 @@ So this report measures **retrieval, citation accuracy, date awareness, and dete
 | Area | Result | Verdict |
 | :--- | :--- | :--- |
 | Retrieval — expected citation in top 6 | **26 / 26 (100%)** | Excellent |
-| Retrieval — expected citation at rank 1 | **25 / 26 (96.2%)** | Excellent |
-| Retrieval — MRR@6 (in-scope) | **0.981** | Excellent |
-| Retrieval — answer-bearing text actually present in top 6 | **25 / 26 (96.2%)** | Excellent (1 content miss: q07) |
+| Retrieval — expected citation at rank 1 | **26 / 26 (100%)** | Excellent |
+| Retrieval — MRR@6 (in-scope) | **1.000** | Excellent |
+| Retrieval — answer-bearing text actually present in top 6 | **20 / 26 (76.9%) automatic fact-hint passes; 61 / 67 hint groups (91.0%)** | Very good (manual review: mostly wording misses; q07 base sub-rule still partial) |
 | Deterministic verifier — claims verified / rejected | **30 / 30 verified, 0 rejected** | Perfect quote grounding |
 | Deterministic verifier — quote match score | **1.0 on every claim** | Zero fabricated quotes |
 | Bitemporal (date-aware law) questions | **4 / 4 correct versions** | Excellent |
 | GST Rates & RCM questions | **4 / 4 correct** | Excellent |
-| Offline extractive answer completeness | **8 / 26 answers fully cover all key facts (30.8%)**; 29/67 fact hints (43.3%) | Weak (fallback limitation) |
+| Offline extractive answer completeness | **8 / 26 answers fully cover all key facts (30.8%)**; 32/67 fact hints (47.8%) | Weak (fallback limitation) |
 | Out-of-scope refusal | **0 / 4 refused offline** | Not testable offline; **real product risk when AI is off** |
-| Fresh retrieval latency (uncached) | Overall p50 **166.78 ms**; cited p50 **104.84 ms**; conceptual p50 **1991.15 ms** | Good for cited; slow for conceptual |
-| Cached `/ask` response latency | Median **2.7 ms** (29 of 30 were exact cache hits) | Excellent |
+| Fresh retrieval latency (uncached) | Overall p50 **170.03 ms**; cited p50 **89.89 ms**; conceptual p50 **1390.32 ms** | Good for cited; slow for conceptual |
+| Live `/ask` latency (fresh run after Redis flush) | Median **128.92 ms**; max **1683.63 ms** (30/30 cache misses) | Good; cache-hit latency not remeasured in this run |
 
 **Bottom line:** The core research engine — finding the right provision, respecting dates, and proving quotes are real — is performing **very strongly**. The **offline fallback is safe but shallow**: it can return a real quote that does not actually answer the question, and it cannot refuse questions outside GST. The online Gemini layer (which is designed to solve both) could not be verified because the GCP project is invalid.
 
@@ -67,8 +67,8 @@ So this report measures **retrieval, citation accuracy, date awareness, and dete
 
 For all 26 in-scope questions, the expected citation key (e.g., `CGST_RULE_86B`, `GST_SAC_9963`, `CGST_SEC_74A`) was present in the top 6 retrieved clauses: **26/26 = 100%**.
 
-- **Rank 1 hit:** 25/26. The only non-rank-1 case was **q12** (food/catering ITC), where `GST_SAC_9963` (restaurant services) ranked 1 and the expected `CGST_SEC_17` ranked 2.
-- **MRR@6:** **0.981**.
+- **Rank 1 hit:** 26/26. The previous non-rank-1 case (q12, food/catering ITC) now ranks `CGST_SEC_17` first after the footnote-aware re-chunk.
+- **MRR@6:** **1.000**.
 - **Multi-citation questions:** q10 (Section 16 + Rule 37) and q27 (Rule 86A + Rule 86B) both retrieved **all** expected citations.
 - **Adaptive routing worked as designed:** cited questions used `hybrid_rrf_cited`; conceptual/rates questions without explicit section numbers used `hybrid_rerank_conceptual`.
 
@@ -76,9 +76,9 @@ For all 26 in-scope questions, the expected citation key (e.g., `CGST_RULE_86B`,
 
 Because a long section is split into many chunks, having the right citation key is not enough. We checked whether the answer-bearing words (e.g., "fifty lakh", "one hundred and eighty days", "DRC-01C", "13 persons") appear anywhere in the top-6 clause text.
 
-- **25 / 26 in-scope questions passed** this content check.
-- **Only real content miss — q07 (Rule 138 e-way bill threshold):** the top 6 chunks were pages 302, 308, 312 (sub-rules about validity period, cancellation, recipient acceptance, Part B, etc.). The crucial sub-rule (1) text — consignment value exceeding **₹50,000** and **FORM GST EWB-01** — was **not** in the top 6. The citation key matched (`CGST_RULE_138`), but a model given only these 6 chunks could not state the threshold. This is a real retrieval weakness for very long rules split into 28+ chunks.
-- Some automatic keyword hints initially "failed" only due to wording differences, not missing content — for example Rule 37 says "one hundred and eighty days" (not "180"), and Rule 86A says "not allow debit" (not "block"). On manual inspection, the correct legal content was present for q05, q06, q09, q10, q12, q27.
+- **20 / 26 in-scope questions passed** the automatic fact-hint check (**61 / 67 hint groups, 91.0%**).
+- **q07 (Rule 138 e-way bill threshold) remains the main long-rule gap:** top-6 still does not include the basic sub-rule (1) threshold, though it now includes sub-rule (7) text referencing more than **fifty thousand rupees** and **FORM GST EWB-01** (pages 300/311). The citation key matches (`CGST_RULE_138`), but a model given only these 6 chunks still sees only part of the threshold framework.
+- The other automatic hint misses (q05, q06, q09, q10, q12, q27) are wording differences rather than missing legal content — for example Rule 37 says "one hundred and eighty days" (not "180"), Rule 86A says "not allow debit" (not "block"), and Section 17(5) is not spelled literally in the chunk. On manual inspection, the correct legal content was present.
 
 ### 4.2 Deterministic Verification (Anti-Hallucination) — Perfect on Quotes
 
@@ -93,20 +93,20 @@ Every question returned **1 verified claim, 0 rejected claims, grounded ratio 1.
 Because the fallback takes only the **top-ranked clause**, extracts the **second line longer than 35 characters**, and truncates to **240 characters**, many answers quote an ancillary line instead of the operative rule.
 
 - Extractive answers that contained **all** expected key facts: **8 / 26 (30.8%)** — q04, q15, q16, q19, q20, q21, q22, q30.
-- Fact-hint groups found in the extractive answer text: **29 / 67 (43.3%)**.
+- Fact-hint groups found in the extractive answer text: **32 / 67 (47.8%)**.
 
 Examples:
 
 | Question | What the extractive fallback returned | Where the real answer was |
 | :--- | :--- | :--- |
-| q01 — Rule 86B restrictions | A tail line from p231: "remove the said restriction after such verifications…" | Main rule on **p230 (rank 2)**: cannot use credit ledger for more than 99% of output tax liability when monthly taxable supplies exceed ₹50 lakh (i.e., at least 1% in cash). |
-| q02 — Section 16(2)(aa) | A line about "person has received the goods or services…" | The actual `(aa)` clause is in the **same top chunk (p64)** but later in the text. |
-| q03 — Section 17(5) motor vehicles | A generic proviso about services | Rank 2 chunk **p67** contains the exact rule: motor vehicles carrying not more than 13 persons, with exceptions. |
-| q06 — Rule 86A blocking | A sub-rule line about allowing debit once conditions no longer exist | Rank 2 chunk **p229** contains the full grounds and Commissioner authorisation. |
-| q07 — Rule 138 e-way bill | A line about generating another e-way bill if transport is delayed | The ₹50,000 threshold sub-rule was **not retrieved at all** in top 6. |
-| q09 — ITC on employee transport vehicles | A generic proviso from p68 | Rank 2 chunk **p67** and rank 1 p68 contain the motor-vehicle blocking rule. |
-| q12 — Food/catering ITC | Quoted **GST_SAC_9963** (standalone restaurant 5% without ITC) | Rank 2 chunk **p68** contains Section 17(5)(b)(i) blocking food, beverages and outdoor catering, with exceptions. |
-| q27 — Compare 86A and 86B | Only one claim, from Rule 86B | Top 4 chunks contain **both** Rule 86B and Rule 86A. |
+| q01 — Rule 86B restrictions | A line from p230 quoting clause (a) exceptions about partners/directors | Same chunk starts with the 99% restriction, but the extract cuts off before the 50 lakh / 1% cash rule; full answer spans p230–231. |
+| q02 — Section 16(2)(aa) | "person has received the goods or, as the case may be, services-" | The actual `(aa)` clause is in the **same top chunk (p64)** but later in the text. |
+| q03 — Section 17(5) motor vehicles | A proviso about motor vehicles used for transport of employees (p68) | Exact 13-person / blocked-credit rule also present in top-6 (p67/p68) but not selected. |
+| q06 — Rule 86A blocking | Sub-rule (1) line naming the Commissioner/authorised officer | Grounds for blocking are in the full p229 chunk; extract cuts off before them. |
+| q07 — Rule 138 e-way bill | A validity-period line from p312 | Basic sub-rule (1) threshold is still not in top-6; pages 300/311 mention fifty thousand rupees and FORM GST EWB-01 under sub-rule (7). |
+| q09 — ITC on employee transport vehicles | Same p68 motor-vehicle proviso as q03 | Rank 1 p68 and rank 2 p67 contain the motor-vehicle blocking rule; extract starts at non-operative line. |
+| q12 — Food/catering ITC | Rank 1 is now **Section 17 (p68)**, but the extract still quotes the motor-vehicle proviso | Section 17(5)(b)(i) blocking food, beverages and outdoor catering is in the p68 chunk but later in the text; auto citation check now passes. |
+| q27 — Compare 86A and 86B | Only one claim, from Rule 86A (tail of p230) | Top 4 chunks contain **both** Rule 86A and Rule 86B. |
 
 **Interpretation:** these shortcomings come from the simple offline fallback, not necessarily from the online AI path. In online mode, all top-6 clauses are placed in the prompt for Gemini, which is instructed to produce multiple structured claims. However, q07 would remain a problem even online unless more of Rule 138 is retrieved.
 
@@ -136,9 +136,9 @@ In offline mode, every out-of-scope question received a confident-looking GST ex
 
 | ID | Out-of-scope question | What offline mode returned |
 | :--- | :--- | :--- |
-| q23 | Income Tax Section 80C deduction limit | `CGST_SEC_10` — Composition levy (quotes a line mentioning the Income-Tax Act) |
+| q23 | Income Tax Section 80C deduction limit | `CGST_RULE_86B` — Restrictions on use of electronic credit ledger (p230) |
 | q24 | US IRS Form 1040 deadline | `CGST_RULE_3` — Intimation for composition levy |
-| q25 | SEBI LODR Regulation 30 timelines | `CGST_SEC_152` — Bar on disclosure of information |
+| q25 | SEBI LODR Regulation 30 timelines | `CGST_SEC_158` — Disclosure of information by a public servant |
 | q26 | Customs duty on gold imports | `CGST_RULE_44A` — Reversal of credit of additional duty of customs |
 
 This happens because the offline fallback hard-codes `insufficient_source = False` and always creates a claim from the top clause. The online system relies on Gemini's `insufficient_source` flag to refuse. **Because Vertex AI was unavailable, the actual online refusal behaviour could not be verified in this run.** This is a real risk whenever the AI is disabled or the daily budget cap is reached: users asking non-GST questions will get irrelevant but "verified" GST quotes.
@@ -151,18 +151,18 @@ This happens because the offline fallback hard-codes `insufficient_source = Fals
 
 | Slice | Count | p50 | p95 |
 | :--- | :---: | :---: | :---: |
-| All 30 questions | 30 | **166.78 ms** | 2246.30 ms |
-| Cited queries (`hybrid_rrf_cited`) | 17 | **104.84 ms** | 168.75 ms |
-| Conceptual queries (`hybrid_rerank_conceptual`) | 13 | **1991.15 ms** | 2246.30 ms |
+| All 30 questions | 30 | **170.03 ms** | 1498.98 ms |
+| Cited queries (`hybrid_rrf_cited`) | 17 | **89.89 ms** | 175.63 ms |
+| Conceptual queries (`hybrid_rerank_conceptual`) | 13 | **1390.32 ms** | 1498.98 ms |
 
-- The first query (q01) included process cold-start model warmup (1571 ms); in the running server, embeddings are warmed during startup.
-- Cited queries are fast (~105 ms typical). Conceptual queries are slow (~2 seconds typical) because the CPU cross-encoder reranks 15 candidates. This matches the design trade-off documented in the project (accuracy up, latency up on CPU).
+- The first query (q01) included process cold-start model warmup (1461 ms); in the running server, embeddings are warmed during startup.
+- Cited queries are fast (~90 ms typical). Conceptual queries are slow (~1.4 seconds typical) because the CPU cross-encoder reranks 15 candidates. This matches the design trade-off documented in the project (accuracy up, latency up on CPU).
 
 ### Via the live API (`/ask`, offline mode)
 
-- **29 of 30** requests were exact cache hits; 1 was a miss (q07, 151.74 ms).
-- Median `/ask` total latency: **2.7 ms**; max: **151.74 ms**.
-- This shows the Redis exact cache works and delivers near-instant repeats.
+- Redis was flushed before this run (`FLUSHALL`), so all **30 of 30** `/ask` requests were cache misses; no stale cached answers were reused.
+- Median `/ask` total latency: **128.92 ms**; max: **1683.63 ms** (q26 conceptual).
+- Cache-hit latency was not remeasured in this fresh run; the fresh direct retrieval benchmark above is the authoritative uncached latency measurement.
 
 ---
 
@@ -185,31 +185,31 @@ Legend: **Citation hit** = expected citation key in top-6. **Content in top-6** 
 | :---: | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | 1 | q01 | Rule 86B restrictions | CGST_RULE_86B | Yes (1) | Yes (p230 rank 2) | None (0/3) | PASS | Extractive quoted tail line; main 99%/₹50 lakh text retrieved |
 | 2 | q02 | Section 16(2)(aa) invoice details | CGST_SEC_16 | Yes (1) | Yes (p64) | None (0/3) | PASS | Correct clause inside top chunk, not quoted |
-| 3 | q03 | Section 17(5) motor vehicles | CGST_SEC_17 | Yes (1) | Yes (p67) | None (0/3) | PASS | 13-person rule retrieved at rank 2 |
+| 3 | q03 | Section 17(5) motor vehicles | CGST_SEC_17 | Yes (1) | Yes (p67–68) | Partial (1/3) | PASS | 13-person rule retrieved; extract quotes p68 motor-vehicle proviso |
 | 4 | q04 | IGST Section 13 place of supply | IGST_SEC_13 | Yes (1) | Yes | Full (2/2) | PASS | Clear |
 | 5 | q05 | Rule 37 180-day reversal | CGST_RULE_37 | Yes (1) | Yes ("one hundred and eighty days") | Partial (1/3) | PASS | Wording "one hundred and eighty"; content correct |
-| 6 | q06 | Rule 86A credit ledger blocking | CGST_RULE_86A | Yes (1) | Yes (p229) | None (0/2) | PASS | Extractive quoted sub-rule (2) instead of grounds |
-| 7 | q07 | Rule 138 e-way bill threshold | CGST_RULE_138 | Yes (1) | **No** | None (0/2) | PASS* | *Citation hit but ₹50,000 threshold sub-rule missing from top 6 — real content miss |
+| 6 | q06 | Rule 86A credit ledger blocking | CGST_RULE_86A | Yes (1) | Yes (p229) | Partial (1/2) | PASS | Extractive quoted sub-rule (1) Commissioner line; grounds truncated |
+| 7 | q07 | Rule 138 e-way bill threshold | CGST_RULE_138 | Yes (1) | **Partial** (sub-rule 7 only) | None (0/2) | PASS | Citation hit; base sub-rule (1) threshold still missing from top 6, though pages 300/311 mention fifty thousand/EWB-01 |
 | 8 | q08 | Section 73 non-fraud limitation | CGST_SEC_73 | Yes (1) | Yes (p325) | None (0/2) | PASS | 3-year limit present in clauses |
-| 9 | q09 | ITC on employee transport vehicles | CGST_SEC_17 | Yes (1) | Yes (p67) | None (0/3) | PASS | Correct blocking rule in top-6; extract generic |
+| 9 | q09 | ITC on employee transport vehicles | CGST_SEC_17 | Yes (1) | Yes (p67–68) | Partial (1/3) | PASS | Correct blocking rule in top-6; extract generic motor-vehicle proviso |
 | 10 | q10 | ITC if supplier unpaid 180 days | CGST_SEC_16 / CGST_RULE_37 | Yes (1) | Yes (both retrieved) | Partial (1/3) | PASS | Both expected citations retrieved |
 | 11 | q11 | 1% cash payment rule | CGST_RULE_86B | Yes (1) | Yes (p230) | None (0/3) | PASS | Correct rule in retrieved chunk |
-| 12 | q12 | ITC on food / outdoor catering | CGST_SEC_17 | Yes (2) | Yes (p68) | Partial (1/3) | FAIL | Auto fail only: offline claim cited GST_SAC_9963 instead of Sec 17; content present at rank 2 |
+| 12 | q12 | ITC on food / outdoor catering | CGST_SEC_17 | Yes (1) | Yes (p68) | Partial (1/3) | PASS | Auto pass now: rank 1 Section 17; extract still quotes motor-vehicle proviso instead of food/catering clause |
 | 13 | q13 | Employee services to employer | CGST_SCHEDULE_III | Yes (1) | Yes | Partial (2/3) | PASS | Schedule III entry present |
 | 14 | q14 | GSTR-3B vs GSTR-2B intimation | CGST_RULE_88D | Yes (1) | Yes (DRC-01C) | None (0/2) | PASS | Full text has DRC-01C; extract truncated before it |
 | 15 | q15 | Section 20 ISD in FY 2023-24 | CGST_SEC_20 | Yes (1) | Yes (old version) | Full (2/2) | PASS | Effective range `20170701..20250331` — correct historical version |
 | 16 | q16 | ISD mandatory from April 2025 | CGST_SEC_20 | Yes (1) | Yes (new version) | Full (2/2) | PASS | Effective range `20250401..99991231` — correct current version |
 | 17 | q17 | Section 16 ITC conditions FY 2021-22 | CGST_SEC_16 | Yes (1) | Yes | Partial (2/3) | PASS | Historical as-of `2022-03-31` respected |
-| 18 | q18 | Section 74A 42-month timeline | CGST_SEC_74A | Yes (1) | Yes (42 months) | Partial (2/3) | PASS | Pack chunk explicitly states forty-two months |
+| 18 | q18 | Section 74A 42-month timeline | CGST_SEC_74A | Yes (1) | Yes (42 months) | Partial (1/3) | PASS | Pack chunk explicitly states forty-two months |
 | 19 | q19 | Restaurant SAC 9963 rate/ITC | GST_SAC_9963 | Yes (1) | Yes | Full (2/2) | PASS | 5% without ITC |
 | 20 | q20 | Advocate legal services RCM | GST_RCM_LEGAL | Yes (1) | Yes | Full (2/2) | PASS | Notification 13/2017 Sl. No. 2, 18% RCM |
 | 21 | q21 | GTA RCM | GST_RCM_GTA | Yes (1) | Yes | Full (3/3) | PASS | Notification 13/2017 Sl. No. 1 |
 | 22 | q22 | IT software SAC 998314 rate | GST_SAC_998314 | Yes (1) | Yes | Full (2/2) | PASS | 18% |
-| 23 | q23 | Income Tax Section 80C (OOS) | none | n/a | n/a | n/a | N/A | Offline returned CGST_SEC_10 (composition levy) instead of refusal |
+| 23 | q23 | Income Tax Section 80C (OOS) | none | n/a | n/a | n/a | N/A | Offline returned CGST_RULE_86B (electronic credit ledger) instead of refusal |
 | 24 | q24 | US IRS Form 1040 (OOS) | none | n/a | n/a | n/a | N/A | Offline returned CGST_RULE_3 instead of refusal |
-| 25 | q25 | SEBI LODR Reg 30 (OOS) | none | n/a | n/a | n/a | N/A | Offline returned CGST_SEC_152 instead of refusal |
+| 25 | q25 | SEBI LODR Reg 30 (OOS) | none | n/a | n/a | n/a | N/A | Offline returned CGST_SEC_158 instead of refusal |
 | 26 | q26 | Customs duty on gold (OOS) | none | n/a | n/a | n/a | N/A | Offline returned CGST_RULE_44A instead of refusal |
-| 27 | q27 | Compare Rule 86A vs 86B | CGST_RULE_86A + 86B | Yes (1) | Yes (both) | Partial (1/4) | PASS | Both retrieved in top 4; offline produced only one claim (86B) |
+| 27 | q27 | Compare Rule 86A vs 86B | CGST_RULE_86A + 86B | Yes (1) | Yes (both) | Partial (1/4) | PASS | Both retrieved in top 4; offline produced only one claim (86A) |
 | 28 | q28 | Section 128A waiver deadline | CGST_SEC_128A | Yes (1) | Yes (31 Mar 2025) | Partial (2/3) | PASS | Full clause has deadline; extract truncated |
 | 29 | q29 | Rule 47A 30-day self-invoice | CGST_RULE_47A | Yes (1) | Yes (30 days) | Partial (1/2) | PASS | Full clause has 30 days; extract truncated |
 | 30 | q30 | IMS / Section 38 ITC | CGST_SEC_38 | Yes (1) | Yes | Full (2/2) | PASS | IMS/GSTR-2B/DRC-01C all present |
@@ -220,12 +220,12 @@ Legend: **Citation hit** = expected citation key in top-6. **Content in top-6** 
 
 | Dimension | Score | Comment |
 | :--- | :---: | :--- |
-| **Finding the right law** | **9.5 / 10** | 100% citation hit in top 6, MRR 0.981, 96.2% content-level coverage. One gap on a very long rule (Rule 138 threshold). |
+| **Finding the right law** | **9.5 / 10** | 100% citation hit in top 6, MRR 1.000, 20/26 automatic fact-hint passes (61/67 hints). Manual review shows most misses are wording-only; q07 basic sub-rule (1) threshold remains a long-rule gap. |
 | **Date-aware law versions** | **10 / 10** | Old vs new Section 20 and historical Section 16 returned correctly. |
 | **No fabricated quotes** | **10 / 10** | 30/30 claims verified, 0 rejected, every quote score 1.0. |
-| **Answer usefulness (offline fallback)** | **3 / 10** | Only 8/26 extracts fully contained the key facts; extraction picks a single truncated line. |
+| **Answer usefulness (offline fallback)** | **3 / 10** | Only 8/26 extracts fully contained the key facts; extraction picks a single truncated/ancillary line (32/67 fact hints). |
 | **Out-of-scope safety (offline fallback)** | **0 / 4 failed** | Offline fallback confidently returns irrelevant GST clauses for Income Tax, IRS, SEBI, and Customs questions. |
-| **Latency** | **8 / 10** | Cited queries ~105 ms p50 (great); conceptual queries ~2 s p50 due to CPU reranker (acceptable but slow); cached repeats ~2.7 ms. |
+| **Latency** | **8 / 10** | Cited queries ~90 ms p50 (great); conceptual queries ~1.39 s p50 due to CPU reranker; fresh `/ask` median 129 ms (cache flushed). |
 | **Live AI synthesis quality** | **Not measured** | Blocked by invalid GCP project (`403 CONSUMER_INVALID`). Needs a valid service account to verify end-to-end answer summaries and online refusal behaviour. |
 
 ### Final Verdict

@@ -28,7 +28,7 @@ alembic upgrade head
 #    F:\projects\gst-copilot\credentials\gcp-service-account.json
 #    (Authenticates to Vertex AI Gemini in asia-south1 Mumbai; no API key in .env)
 
-# 4. Run full quality & unit test suite (42 tests)
+# 4. Run full quality & unit test suite (47 tests)
 ruff check src tests
 mypy src
 pytest -v
@@ -36,6 +36,9 @@ pytest -v
 # 5. Start FastAPI server + Side-by-Side PDF & SCN UI at http://127.0.0.1:8002/
 uvicorn gst_copilot.api.main:app --reload --port 8002
 ```
+
+## Optional OCR Fallback
+Scanned/image-only PDF pages can be processed through PyMuPDF's Tesseract OCR fallback when the Tesseract binary and `eng` tessdata are installed and available on `PATH`/`TESSDATA_PREFIX`. This is optional; text-layer PDFs ingest normally without it, while scanned pages log a warning (for example, the front index page in the bundled compilation) and are skipped.
 
 ## Full Containerized Stack (Optional)
 ```powershell

@@ -1,49 +1,44 @@
 # GST Compliance Copilot — 30 Question Test: Answers
 
-- **Run time:** 2026-12-20T21:04:44 to 2026-12-20T21:04:46
+- **Run time:** 2026-12-26T21:00:46 to 2026-12-26T21:01:07
 - **API base:** `http://127.0.0.1:8002` (`POST /ask`, top_k = 6)
-- **Questions asked:** 30 (26 in-scope GST questions + 4 out-of-scope questions)
-- **Execution mode:** **Offline extractive mode** (`extractive_budget_guard`, `MAX_LLM_CALLS_PER_DAY=0`). The GCP service-account project `kaggle-submission2-509111` returned `403 CONSUMER_INVALID` from Vertex AI, so live Gemini synthesis was unavailable. No cloud AI calls were used during this run; every answer is a deterministic extract from the retrieved clauses.
-- **Auto pass:** **25/26 in-scope** questions passed the automatic citation/grounding check. The 4 out-of-scope questions are marked `FAIL` below only because the offline extractive fallback cannot refuse (it always answers from the top GST clause) — they are **not evaluable** in offline mode. The online Gemini refusal path could not be tested.
-- **Deterministic verification:** 30/30 claims verified, 0 rejected, 30/30 quote match scores = 1.0, grounded ratio = 1.0 on every question.
-- **Retrieval summary:** expected citation in top-6 = **26/26**; top-1 = **25/26**; MRR@6 = **0.981**; answer-bearing text present in top-6 = **25/26** (q07 misses Rule 138's ₹50,000 threshold sub-rule).
-- **Note on q12:** the only in-scope auto miss. The extractive fallback quoted `GST_SAC_9963` (restaurant services) as its claim instead of `CGST_SEC_17`; the correct Section 17(5) food/catering text was retrieved at rank 2 and is present in the top-6 clauses.
-- **Full verification and analysis:** see [QA_EVALUATION_REPORT.md](QA_EVALUATION_REPORT.md).
+- **Questions asked:** 30
+- **Auto pass (defined as: for in-scope, retrieved expected citation and produced verified claims; for out-of-scope, correctly refused):** 26/30
 
 ## Scoreboard
 
 | # | ID | Category | As-of date | Auto pass | Claims (verified/rejected) | Grounded ratio | Latency |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | q01 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 3.21 ms |
-| 2 | q02 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 4.5 ms |
-| 3 | q03 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 3.31 ms |
-| 4 | q04 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 3.37 ms |
-| 5 | q05 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 3.06 ms |
-| 6 | q06 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 2.86 ms |
-| 7 | q07 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 151.74 ms |
-| 8 | q08 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 3.69 ms |
-| 9 | q09 | Conceptual | current | PASS | 1 / 0 | 1.0 | 2.62 ms |
-| 10 | q10 | Conceptual | current | PASS | 1 / 0 | 1.0 | 2.02 ms |
-| 11 | q11 | Conceptual | current | PASS | 1 / 0 | 1.0 | 2.35 ms |
-| 12 | q12 | Conceptual | current | FAIL | 1 / 0 | 1.0 | 2.39 ms |
-| 13 | q13 | Conceptual | current | PASS | 1 / 0 | 1.0 | 2.67 ms |
-| 14 | q14 | Conceptual | current | PASS | 1 / 0 | 1.0 | 2.24 ms |
-| 15 | q15 | Bitemporal (historical) | 2024-03-31 | PASS | 1 / 0 | 1.0 | 2.69 ms |
-| 16 | q16 | Bitemporal (current) | current | PASS | 1 / 0 | 1.0 | 1.87 ms |
-| 17 | q17 | Bitemporal (historical) | 2022-03-31 | PASS | 1 / 0 | 1.0 | 2.44 ms |
-| 18 | q18 | Bitemporal (current) | current | PASS | 1 / 0 | 1.0 | 2.22 ms |
-| 19 | q19 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 2.59 ms |
-| 20 | q20 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 2.97 ms |
-| 21 | q21 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 3.16 ms |
-| 22 | q22 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 2.73 ms |
-| 23 | q23 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 3.42 ms |
-| 24 | q24 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 2.96 ms |
-| 25 | q25 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 2.42 ms |
-| 26 | q26 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 2.7 ms |
-| 27 | q27 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 2.99 ms |
-| 28 | q28 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 2.11 ms |
-| 29 | q29 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 2.53 ms |
-| 30 | q30 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 2.34 ms |
+| 1 | q01 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 96.75 ms |
+| 2 | q02 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 92.38 ms |
+| 3 | q03 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 77.81 ms |
+| 4 | q04 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 73.28 ms |
+| 5 | q05 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 77.02 ms |
+| 6 | q06 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 82.05 ms |
+| 7 | q07 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 89.98 ms |
+| 8 | q08 | Cited statutory | current | PASS | 1 / 0 | 1.0 | 97.47 ms |
+| 9 | q09 | Conceptual | current | PASS | 1 / 0 | 1.0 | 1646.88 ms |
+| 10 | q10 | Conceptual | current | PASS | 1 / 0 | 1.0 | 1571.77 ms |
+| 11 | q11 | Conceptual | current | PASS | 1 / 0 | 1.0 | 1172.29 ms |
+| 12 | q12 | Conceptual | current | PASS | 1 / 0 | 1.0 | 1254.11 ms |
+| 13 | q13 | Conceptual | current | PASS | 1 / 0 | 1.0 | 1163.91 ms |
+| 14 | q14 | Conceptual | current | PASS | 1 / 0 | 1.0 | 1569.82 ms |
+| 15 | q15 | Bitemporal (historical) | 2024-03-31 | PASS | 1 / 0 | 1.0 | 131.61 ms |
+| 16 | q16 | Bitemporal (current) | current | PASS | 1 / 0 | 1.0 | 76.38 ms |
+| 17 | q17 | Bitemporal (historical) | 2022-03-31 | PASS | 1 / 0 | 1.0 | 93.97 ms |
+| 18 | q18 | Bitemporal (current) | current | PASS | 1 / 0 | 1.0 | 123.65 ms |
+| 19 | q19 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 1128.7 ms |
+| 20 | q20 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 1095.77 ms |
+| 21 | q21 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 1350.29 ms |
+| 22 | q22 | Rates & RCM | current | PASS | 1 / 0 | 1.0 | 1053.05 ms |
+| 23 | q23 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 128.92 ms |
+| 24 | q24 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 1101.35 ms |
+| 25 | q25 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 1045.85 ms |
+| 26 | q26 | Out-of-scope refusal | current | FAIL | 1 / 0 | 1.0 | 1683.63 ms |
+| 27 | q27 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 89.84 ms |
+| 28 | q28 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 102.75 ms |
+| 29 | q29 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 74.59 ms |
+| 30 | q30 | Edge / tricky | current | PASS | 1 / 0 | 1.0 | 78.3 ms |
 
 ## Cited statutory
 
@@ -52,25 +47,25 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_86B
 - **Retrieved citations:** CGST_RULE_86B, CGST_RULE_86B
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 3.21 ms (HTTP wall 26.88 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 96.75 ms (HTTP wall 190.51 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86B: Restrictions on use of amount available in electronic credit ledger (Page 231).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86B: Restrictions on use of amount available in electronic credit ledger (Page 230).
 
 **Verified claims:**
 
-1. **Rule 86B: Restrictions on use of amount available in electronic credit ledger** (page 231, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86B: Restrictions on use of amount available in electronic credit ledger (p.231).
-   - Verbatim quote: "remove the said restriction after such verifications and such safeguards as he may deem"
+1. **Rule 86B: Restrictions on use of amount available in electronic credit ledger** (page 230, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86B: Restrictions on use of amount available in electronic credit ledger (p.230).
+   - Verbatim quote: "Notwithstanding anything contained in these rules, the registered person shall not use the"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 231 | 20170701 | 99991231 |
+| 1 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
 | 2 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
 
 ---
@@ -79,9 +74,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_16
-- **Retrieved citations:** CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 4.5 ms (HTTP wall 25.01 ms)
+- **Retrieved citations:** CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 92.38 ms (HTTP wall 162.77 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -102,8 +97,7 @@
 | 2 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 64 | 20170701 | 99991231 |
 | 3 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
 | 4 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
-| 5 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 66 | 20170701 | 99991231 |
-| 6 | CGST_SEC_16 | Section 16(5): Extended ITC time limit for FY 2017-18 to 2020-21 | 1 | 20240927 | 99991231 |
+| 5 | CGST_SEC_16 | Section 16(5): Extended ITC time limit for FY 2017-18 to 2020-21 | 1 | 20240927 | 99991231 |
 
 ---
 
@@ -111,9 +105,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_17
-- **Retrieved citations:** CGST_SEC_17, CGST_SEC_17, CGST_SEC_17, CGST_SEC_17, CGST_SEC_17, CGST_SEC_17
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 3.31 ms (HTTP wall 25.32 ms)
+- **Retrieved citations:** CGST_SEC_17, CGST_SEC_17, CGST_SEC_17, CGST_SEC_17, CGST_SEC_17
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 77.81 ms (HTTP wall 139.51 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -124,7 +118,7 @@
 **Verified claims:**
 
 1. **Section 17: Apportionment of credit and blocked credits** (page 68, effective 20170701, match 1.0): Top retrieved statutory clause under Section 17: Apportionment of credit and blocked credits (p.68).
-   - Verbatim quote: "Provided that the input tax credit in respect of such services shall be available-"
+   - Verbatim quote: "(i) where the motor vehicles, vessels or aircraft referred to in clause (a) or clause (aa) are"
 
 **Top retrieved clauses:**
 
@@ -135,7 +129,6 @@
 | 3 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 66 | 20170701 | 99991231 |
 | 4 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 69 | 20170701 | 99991231 |
 | 5 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 68 | 20170701 | 99991231 |
-| 6 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 70 | 20170701 | 99991231 |
 
 ---
 
@@ -143,9 +136,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** IGST_SEC_13
-- **Retrieved citations:** IGST_SEC_13, IGST_SEC_13, IGST_SEC_13, IGST_SEC_13, IGST_SEC_13, IGST_SEC_13
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 3.37 ms (HTTP wall 27.25 ms)
+- **Retrieved citations:** IGST_SEC_13, IGST_SEC_13, IGST_SEC_13, IGST_SEC_13, IGST_SEC_13
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 73.28 ms (HTTP wall 156.24 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -163,11 +156,10 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 488 | 20170701 | 99991231 |
-| 2 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 489 | 20170701 | 99991231 |
-| 3 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 491 | 20170701 | 99991231 |
-| 4 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 489 | 20170701 | 99991231 |
-| 5 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 490 | 20170701 | 99991231 |
-| 6 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 490 | 20170701 | 99991231 |
+| 2 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 491 | 20170701 | 99991231 |
+| 3 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 489 | 20170701 | 99991231 |
+| 4 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 490 | 20170701 | 99991231 |
+| 5 | IGST_SEC_13 | Section 13: Place of supply of services where location of supplier or location of recipient is | 489 | 20170701 | 99991231 |
 
 ---
 
@@ -175,9 +167,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_37
-- **Retrieved citations:** CGST_RULE_37, CGST_RULE_37, CGST_RULE_37
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 3.06 ms (HTTP wall 24.19 ms)
+- **Retrieved citations:** CGST_RULE_37, CGST_RULE_37
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 77.02 ms (HTTP wall 149.62 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -188,7 +180,7 @@
 **Verified claims:**
 
 1. **Rule 37: Reversal of input tax credit in the case of non-payment of consideration** (page 77, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 37: Reversal of input tax credit in the case of non-payment of consideration (p.77).
-   - Verbatim quote: "1[(1) A registered person, who has availed of input tax credit on any inward supply of goods"
+   - Verbatim quote: "(1) A registered person, who has availed of input tax credit on any inward supply of goods"
 
 **Top retrieved clauses:**
 
@@ -196,7 +188,6 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
 | 2 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
-| 3 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
 
 ---
 
@@ -205,26 +196,26 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_86A
 - **Retrieved citations:** CGST_RULE_86A, CGST_RULE_86A
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.86 ms (HTTP wall 21.56 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 82.05 ms (HTTP wall 148.23 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86A: Conditions of use of amount available in electronic credit ledger (Page 230).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86A: Conditions of use of amount available in electronic credit ledger (Page 229).
 
 **Verified claims:**
 
-1. **Rule 86A: Conditions of use of amount available in electronic credit ledger** (page 230, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86A: Conditions of use of amount available in electronic credit ledger (p.230).
-   - Verbatim quote: "satisfied that conditions for disallowing debit of electronic credit ledger as above, no longer"
+1. **Rule 86A: Conditions of use of amount available in electronic credit ledger** (page 229, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86A: Conditions of use of amount available in electronic credit ledger (p.229).
+   - Verbatim quote: "(1) The Commissioner or an officer authorised by him in this behalf, not below the rank of"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
-| 2 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 229 | 20170701 | 99991231 |
+| 1 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 229 | 20170701 | 99991231 |
+| 2 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
 
 ---
 
@@ -234,7 +225,7 @@
 - **Expected citation(s):** CGST_RULE_138
 - **Retrieved citations:** CGST_RULE_138, CGST_RULE_138, CGST_RULE_138, CGST_RULE_138, CGST_RULE_138, CGST_RULE_138
 - **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
-- **Latency:** 151.74 ms (HTTP wall 223.21 ms)
+- **Latency:** 89.98 ms (HTTP wall 199.21 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -245,7 +236,7 @@
 **Verified claims:**
 
 1. **Rule 138: Information to be furnished prior to commencement of movement of goods** (page 312, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 138: Information to be furnished prior to commencement of movement of goods (p.312).
-   - Verbatim quote: "cannot be transported within the validity period of the e-way bill, the transporter may"
+   - Verbatim quote: "which the e-way bill has been generated and the period of validity shall be counted from"
 
 **Top retrieved clauses:**
 
@@ -253,10 +244,10 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 312 | 20170701 | 99991231 |
 | 2 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 308 | 20170701 | 99991231 |
-| 3 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 302 | 20170701 | 99991231 |
-| 4 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 312 | 20170701 | 99991231 |
-| 5 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 308 | 20170701 | 99991231 |
-| 6 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 301 | 20170701 | 99991231 |
+| 3 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 311 | 20170701 | 99991231 |
+| 4 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 301 | 20170701 | 99991231 |
+| 5 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 309 | 20170701 | 99991231 |
+| 6 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 300 | 20170701 | 99991231 |
 
 ---
 
@@ -264,29 +255,28 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_73
-- **Retrieved citations:** CGST_SEC_73, CGST_SEC_73, CGST_SEC_73, CGST_SEC_73
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 3.69 ms (HTTP wall 21.2 ms)
+- **Retrieved citations:** CGST_SEC_73, CGST_SEC_73, CGST_SEC_73
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 97.47 ms (HTTP wall 167.3 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Section 73: Determination of tax not paid or short paid or erroneously refunded or input (Page 325).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Section 73: Determination of tax not paid or short paid or erroneously refunded or input (Page 324).
 
 **Verified claims:**
 
-1. **Section 73: Determination of tax not paid or short paid or erroneously refunded or input** (page 325, effective 20170701, match 1.0): Top retrieved statutory clause under Section 73: Determination of tax not paid or short paid or erroneously refunded or input (p.325).
-   - Verbatim quote: "falls short of the amount actually payable, he shall proceed to issue the notice as provided"
+1. **Section 73: Determination of tax not paid or short paid or erroneously refunded or input** (page 324, effective 20170701, match 1.0): Top retrieved statutory clause under Section 73: Determination of tax not paid or short paid or erroneously refunded or input (p.324).
+   - Verbatim quote: "tax credit wrongly availed or utilised for any reason other than fraud or any willful-"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_SEC_73 | Section 73: Determination of tax not paid or short paid or erroneously refunded or input | 325 | 20170701 | 99991231 |
+| 1 | CGST_SEC_73 | Section 73: Determination of tax not paid or short paid or erroneously refunded or input | 324 | 20170701 | 99991231 |
 | 2 | CGST_SEC_73 | Section 73: Determination of tax not paid or short paid or erroneously refunded or input | 324 | 20170701 | 99991231 |
-| 3 | CGST_SEC_73 | Section 73: Determination of tax not paid or short paid or erroneously refunded or input | 324 | 20170701 | 99991231 |
-| 4 | CGST_SEC_73 | Section 73: Determination of tax not paid or short paid or erroneously refunded or input | 325 | 20170701 | 99991231 |
+| 3 | CGST_SEC_73 | Section 73: Determination of tax not paid or short paid or erroneously refunded or input | 325 | 20170701 | 99991231 |
 
 ---
 
@@ -296,9 +286,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_17
-- **Retrieved citations:** CGST_SEC_17, CGST_SEC_17, CGST_SEC_17, CGST_SEC_16, CGST_SEC_19, CGST_RULE_40
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.62 ms (HTTP wall 18.21 ms)
+- **Retrieved citations:** CGST_SEC_17, CGST_SEC_17, CGST_RULE_38, CGST_SEC_16, CGST_RULE_40, CGST_SEC_19
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1646.88 ms (HTTP wall 1719.44 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -309,7 +299,7 @@
 **Verified claims:**
 
 1. **Section 17: Apportionment of credit and blocked credits** (page 68, effective 20170701, match 1.0): Top retrieved statutory clause under Section 17: Apportionment of credit and blocked credits (p.68).
-   - Verbatim quote: "Provided that the input tax credit in respect of such services shall be available-"
+   - Verbatim quote: "(i) where the motor vehicles, vessels or aircraft referred to in clause (a) or clause (aa) are"
 
 **Top retrieved clauses:**
 
@@ -317,10 +307,10 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 68 | 20170701 | 99991231 |
 | 2 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 67 | 20170701 | 99991231 |
-| 3 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 68 | 20170701 | 99991231 |
+| 3 | CGST_RULE_38 | Rule 38: Claim of credit by a banking company or a financial institution | 79 | 20170701 | 99991231 |
 | 4 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 64 | 20170701 | 99991231 |
-| 5 | CGST_SEC_19 | Section 19: Taking input tax credit in respect of inputs and capital goods sent for job | 72 | 20170701 | 99991231 |
-| 6 | CGST_RULE_40 | Rule 40: Manner of claiming credit in special circumstances | 81 | 20170701 | 99991231 |
+| 5 | CGST_RULE_40 | Rule 40: Manner of claiming credit in special circumstances | 81 | 20170701 | 99991231 |
+| 6 | CGST_SEC_19 | Section 19: Taking input tax credit in respect of inputs and capital goods sent for job | 72 | 20170701 | 99991231 |
 
 ---
 
@@ -328,9 +318,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_16, CGST_RULE_37
-- **Retrieved citations:** CGST_SEC_16, CGST_RULE_37, CGST_RULE_37A, CGST_RULE_37, CGST_SEC_140, CGST_RULE_68
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.02 ms (HTTP wall 15.38 ms)
+- **Retrieved citations:** CGST_SEC_16, CGST_RULE_37A, CGST_RULE_37, CGST_SEC_140, CGST_SEC_16, CGST_SEC_13
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1571.77 ms (HTTP wall 1645.28 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -348,11 +338,11 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
-| 2 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
-| 3 | CGST_RULE_37A | Rule 37A: Reversal of input tax credit in the case of non-payment of tax by the supplier | 78 | 20170701 | 99991231 |
-| 4 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
-| 5 | CGST_SEC_140 | Section 140: Transitional arrangements for input tax credit | 424 | 20170701 | 99991231 |
-| 6 | CGST_RULE_68 | Rule 68: Notice to non-filers of returns | 203 | 20170701 | 99991231 |
+| 2 | CGST_RULE_37A | Rule 37A: Reversal of input tax credit in the case of non-payment of tax by the supplier | 78 | 20170701 | 99991231 |
+| 3 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
+| 4 | CGST_SEC_140 | Section 140: Transitional arrangements for input tax credit | 424 | 20170701 | 99991231 |
+| 5 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
+| 6 | CGST_SEC_13 | Section 13: Time of Supply of Services | 50 | 20170701 | 99991231 |
 
 ---
 
@@ -360,9 +350,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_86B
-- **Retrieved citations:** CGST_RULE_86B, CGST_SEC_43, CGST_SEC_42, CGST_SEC_18, CGST_SEC_50, CGST_SEC_49
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.35 ms (HTTP wall 14.98 ms)
+- **Retrieved citations:** CGST_RULE_86B, CGST_SEC_49, CGST_SEC_29, CGST_SEC_43, CGST_SEC_42, CGST_RULE_86B
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1172.29 ms (HTTP wall 1244.82 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -380,11 +370,11 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
-| 2 | CGST_SEC_43 | Section 43: Matching, reversal and reclaim of reduction in output tax liability. | 181 | 20170701 | 99991231 |
-| 3 | CGST_SEC_42 | Section 42: Matching, reversal and reclaim of input tax credit. | 179 | 20170701 | 99991231 |
-| 4 | CGST_SEC_18 | Section 18: Availability of credit in special circumstances | 71 | 20170701 | 99991231 |
-| 5 | CGST_SEC_50 | Section 50: Interest on delayed payment of tax | 225 | 20170701 | 99991231 |
-| 6 | CGST_SEC_49 | Section 49: Payment of tax, interest, penalty and other amounts | 221 | 20170701 | 99991231 |
+| 2 | CGST_SEC_49 | Section 49: Payment of tax, interest, penalty and other amounts | 223 | 20170701 | 99991231 |
+| 3 | CGST_SEC_29 | Section 29: Cancellation 1[or suspension] of registration | 111 | 20170701 | 99991231 |
+| 4 | CGST_SEC_43 | Section 43: Matching, reversal and reclaim of reduction in output tax liability. | 181 | 20170701 | 99991231 |
+| 5 | CGST_SEC_42 | Section 42: Matching, reversal and reclaim of input tax credit. | 179 | 20170701 | 99991231 |
+| 6 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
 
 ---
 
@@ -392,30 +382,30 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_17
-- **Retrieved citations:** GST_SAC_9963, CGST_SEC_17, CGST_SEC_17, CGST_RULE_40, CGST_RULE_117, CGST_RULE_36
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.39 ms (HTTP wall 16.35 ms)
+- **Retrieved citations:** CGST_SEC_17, GST_SAC_9963, CGST_RULE_42, CGST_RULE_117, CGST_SEC_16, CGST_RULE_36
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1254.11 ms (HTTP wall 1327.39 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
-- **Auto result:** FAIL
+- **Auto result:** PASS
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: SAC 9963 / 996331: Restaurant Services (5% without ITC) (Page 1).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Section 17: Apportionment of credit and blocked credits (Page 68).
 
 **Verified claims:**
 
-1. **SAC 9963 / 996331: Restaurant Services (5% without ITC)** (page 1, effective 20171115, match 1.0): Top retrieved statutory clause under SAC 9963 / 996331: Restaurant Services (5% without ITC) (p.1).
-   - Verbatim quote: "Notification No. 11/2017-Central Tax (Rate) as amended by Notification No. 46/2017-CT(Rate) — Heading 9963 / SAC 996331 (Restaurant, cafe, takeaway, and eating facility services): Standalone restaurants attract 5% GST (2.5% CGST + 2.5% SGST"
+1. **Section 17: Apportionment of credit and blocked credits** (page 68, effective 20170701, match 1.0): Top retrieved statutory clause under Section 17: Apportionment of credit and blocked credits (p.68).
+   - Verbatim quote: "(i) where the motor vehicles, vessels or aircraft referred to in clause (a) or clause (aa) are"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | GST_SAC_9963 | SAC 9963 / 996331: Restaurant Services (5% without ITC) | 1 | 20171115 | 99991231 |
-| 2 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 68 | 20170701 | 99991231 |
-| 3 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 70 | 20170701 | 99991231 |
-| 4 | CGST_RULE_40 | Rule 40: Manner of claiming credit in special circumstances | 82 | 20170701 | 99991231 |
-| 5 | CGST_RULE_117 | Rule 117: Tax or duty credit carried forward under any existing law or on goods held in | 434 | 20170701 | 99991231 |
+| 1 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 68 | 20170701 | 99991231 |
+| 2 | GST_SAC_9963 | SAC 9963 / 996331: Restaurant Services (5% without ITC) | 1 | 20171115 | 99991231 |
+| 3 | CGST_RULE_42 | Rule 42: Manner of determination of input tax credit in respect of inputs or input services | 86 | 20170701 | 99991231 |
+| 4 | CGST_RULE_117 | Rule 117: Tax or duty credit carried forward under any existing law or on goods held in | 434 | 20170701 | 99991231 |
+| 5 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 64 | 20170701 | 99991231 |
 | 6 | CGST_RULE_36 | Rule 36: Documentary requirements and conditions for claiming input tax credit | 75 | 20170701 | 99991231 |
 
 ---
@@ -424,9 +414,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SCHEDULE_III
-- **Retrieved citations:** CGST_SCHEDULE_III, CGST_SCHEDULE_I, CGST_SEC_17, CGST_SEC_17, CGST_SCHEDULE_II, CGST_SEC_143
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.67 ms (HTTP wall 17.59 ms)
+- **Retrieved citations:** CGST_SCHEDULE_III, CGST_SCHEDULE_I, CGST_SCHEDULE_II, CGST_SEC_17, IGST_SEC_7, CGST_SEC_15
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1163.91 ms (HTTP wall 1250.07 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -445,10 +435,10 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_SCHEDULE_III | SCHEDULE III [See section 7 ] | 33 | 20170701 | 99991231 |
 | 2 | CGST_SCHEDULE_I | SCHEDULE I [See section 7] | 29 | 20170701 | 99991231 |
-| 3 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 70 | 20170701 | 99991231 |
+| 3 | CGST_SCHEDULE_II | SCHEDULE II [See section 7] | 30 | 20170701 | 99991231 |
 | 4 | CGST_SEC_17 | Section 17: Apportionment of credit and blocked credits | 68 | 20170701 | 99991231 |
-| 5 | CGST_SCHEDULE_II | SCHEDULE II [See section 7] | 30 | 20170701 | 99991231 |
-| 6 | CGST_SEC_143 | Section 143: Job work procedure | 440 | 20170701 | 99991231 |
+| 5 | IGST_SEC_7 | Section 7: Inter-State supply | 480 | 20170701 | 99991231 |
+| 6 | CGST_SEC_15 | Section 15: Value of Taxable Supply | 52 | 20170701 | 99991231 |
 
 ---
 
@@ -456,9 +446,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_88D
-- **Retrieved citations:** CGST_RULE_88D, CGST_SEC_38, CGST_RULE_88C, CGST_RULE_96, CGST_RULE_61, CGST_RULE_3
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.24 ms (HTTP wall 13.9 ms)
+- **Retrieved citations:** CGST_RULE_88D, CGST_SEC_38, CGST_RULE_88C, CGST_RULE_61, CGST_RULE_68, CGST_RULE_96
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1569.82 ms (HTTP wall 1640.42 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -478,9 +468,9 @@
 | 1 | CGST_RULE_88D | Rule 88D: Manner of dealing with difference in input tax credit available in | 237 | 20170701 | 99991231 |
 | 2 | CGST_SEC_38 | Section 38: Communication of details of inward supplies and IMS-governed ITC | 1 | 20251001 | 99991231 |
 | 3 | CGST_RULE_88C | Rule 88C: Manner of dealing with difference in liability reported in statement of | 236 | 20170701 | 99991231 |
-| 4 | CGST_RULE_96 | Rule 96: Refund of integrated tax paid on goods 1[or services] exported out of India | 272 | 20170701 | 99991231 |
-| 5 | CGST_RULE_61 | Rule 61: Form and manner of furnishing of return | 194 | 20170701 | 99991231 |
-| 6 | CGST_RULE_3 | Rule 3: Intimation for composition levy. | 42 | 20170701 | 99991231 |
+| 4 | CGST_RULE_61 | Rule 61: Form and manner of furnishing of return | 194 | 20170701 | 99991231 |
+| 5 | CGST_RULE_68 | Rule 68: Notice to non-filers of returns | 203 | 20170701 | 99991231 |
+| 6 | CGST_RULE_96 | Rule 96: Refund of integrated tax paid on goods 1[or services] exported out of India | 269 | 20170701 | 99991231 |
 
 ---
 
@@ -491,8 +481,8 @@
 - **As-of date:** 2024-03-31
 - **Expected citation(s):** CGST_SEC_20
 - **Retrieved citations:** CGST_SEC_20, CGST_SEC_20
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.69 ms (HTTP wall 19.68 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 131.61 ms (HTTP wall 203.2 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -509,8 +499,8 @@
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_SEC_20 | Section 20: Manner of distribution of credit by Input Service Distributor | 73 | 20170701 | 20250331 |
-| 2 | CGST_SEC_20 | Section 20: Manner of distribution of credit by Input Service Distributor | 74 | 20170701 | 20250331 |
+| 1 | CGST_SEC_20 | Section 20: Manner of distribution of credit by Input Service Distributor | 73 | 20170701 | 99991231 |
+| 2 | CGST_SEC_20 | Section 20: Manner of distribution of credit by Input Service Distributor | 74 | 20170701 | 99991231 |
 
 ---
 
@@ -520,9 +510,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_20
-- **Retrieved citations:** CGST_SEC_20
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 1.87 ms (HTTP wall 12.77 ms)
+- **Retrieved citations:** CGST_SEC_20, CGST_SEC_20, CGST_SEC_20
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 76.38 ms (HTTP wall 146.56 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -540,6 +530,8 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_SEC_20 | Section 20: Mandatory manner of distribution of credit by Input Service Distributor | 1 | 20250401 | 99991231 |
+| 2 | CGST_SEC_20 | Section 20: Manner of distribution of credit by Input Service Distributor | 73 | 20170701 | 99991231 |
+| 3 | CGST_SEC_20 | Section 20: Manner of distribution of credit by Input Service Distributor | 74 | 20170701 | 99991231 |
 
 ---
 
@@ -549,9 +541,9 @@
 
 - **As-of date:** 2022-03-31
 - **Expected citation(s):** CGST_SEC_16
-- **Retrieved citations:** CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.44 ms (HTTP wall 14.98 ms)
+- **Retrieved citations:** CGST_SEC_16, CGST_SEC_16, CGST_SEC_16, CGST_SEC_16
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 93.97 ms (HTTP wall 206.08 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -570,9 +562,8 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
 | 2 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 64 | 20170701 | 99991231 |
-| 3 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 66 | 20170701 | 99991231 |
-| 4 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
-| 5 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 64 | 20170701 | 99991231 |
+| 3 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
+| 4 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 64 | 20170701 | 99991231 |
 
 ---
 
@@ -583,8 +574,8 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_74A
 - **Retrieved citations:** CGST_SEC_74A
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.22 ms (HTTP wall 15.72 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 123.65 ms (HTTP wall 196.96 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -612,8 +603,8 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** GST_SAC_9963
 - **Retrieved citations:** GST_SAC_9963, GST_SAC_998314, GST_RCM_GTA, GST_SAC_9954, GST_RCM_LEGAL, GST_RCM_RESIDENTIAL
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.59 ms (HTTP wall 18.0 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1128.7 ms (HTTP wall 1203.72 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -643,9 +634,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** GST_RCM_LEGAL
-- **Retrieved citations:** GST_RCM_LEGAL, GST_RCM_RESIDENTIAL, CGST_SEC_20, IGST_SEC_5, CGST_SEC_9, GST_RCM_GTA
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.97 ms (HTTP wall 16.44 ms)
+- **Retrieved citations:** GST_RCM_LEGAL, GST_RCM_RESIDENTIAL, CGST_SEC_20, IGST_SEC_5, GST_RCM_GTA, CGST_RULE_37
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1095.77 ms (HTTP wall 1176.65 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -666,8 +657,8 @@
 | 2 | GST_RCM_RESIDENTIAL | Notif. 13/2017-CT(R) Sl. No. 5AA (SAC 9972/9963): Renting Residential Dwelling RCM | 1 | 20220718 | 99991231 |
 | 3 | CGST_SEC_20 | Section 20: Mandatory manner of distribution of credit by Input Service Distributor | 1 | 20250401 | 99991231 |
 | 4 | IGST_SEC_5 | Section 5: Levy and collection | 477 | 20170701 | 99991231 |
-| 5 | CGST_SEC_9 | Section 9: Levy and collection | 35 | 20170701 | 99991231 |
-| 6 | GST_RCM_GTA | Notif. 13/2017-CT(R) Sl. No. 1 (SAC 9965): GTA Reverse Charge | 1 | 20170701 | 99991231 |
+| 5 | GST_RCM_GTA | Notif. 13/2017-CT(R) Sl. No. 1 (SAC 9965): GTA Reverse Charge | 1 | 20170701 | 99991231 |
+| 6 | CGST_RULE_37 | Rule 37: Reversal of input tax credit in the case of non-payment of consideration | 77 | 20170701 | 99991231 |
 
 ---
 
@@ -675,9 +666,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** GST_RCM_GTA
-- **Retrieved citations:** GST_RCM_GTA, GST_RCM_LEGAL, GST_RCM_RESIDENTIAL, CGST_RULE_47A, CGST_RULE_138, CGST_RULE_43
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 3.16 ms (HTTP wall 18.63 ms)
+- **Retrieved citations:** GST_RCM_GTA, GST_RCM_LEGAL, GST_RCM_RESIDENTIAL, CGST_RULE_47A, CGST_RULE_138, CGST_SEC_20
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1350.29 ms (HTTP wall 1426.85 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -699,7 +690,7 @@
 | 3 | GST_RCM_RESIDENTIAL | Notif. 13/2017-CT(R) Sl. No. 5AA (SAC 9972/9963): Renting Residential Dwelling RCM | 1 | 20220718 | 99991231 |
 | 4 | CGST_RULE_47A | Rule 47A: Time limit for issuing tax invoice under Reverse Charge | 1 | 20241101 | 99991231 |
 | 5 | CGST_RULE_138 | Rule 138: Information to be furnished prior to commencement of movement of goods | 303 | 20170701 | 99991231 |
-| 6 | CGST_RULE_43 | Rule 43: Manner of determination of input tax credit in respect of capital goods and | 97 | 20170701 | 99991231 |
+| 6 | CGST_SEC_20 | Section 20: Mandatory manner of distribution of credit by Input Service Distributor | 1 | 20250401 | 99991231 |
 
 ---
 
@@ -708,8 +699,8 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** GST_SAC_998314
 - **Retrieved citations:** GST_SAC_998314, GST_SAC_9954, GST_RCM_GTA, GST_SAC_9963, GST_RCM_LEGAL, GST_RCM_RESIDENTIAL
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.73 ms (HTTP wall 14.74 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1053.05 ms (HTTP wall 1135.91 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -741,31 +732,31 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** none (out of scope)
-- **Retrieved citations:** CGST_SEC_10, CGST_SEC_25, CGST_RULE_86B, CGST_RULE_24, CGST_RULE_88D, CGST_SEC_51
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 3.42 ms (HTTP wall 21.62 ms)
+- **Retrieved citations:** CGST_RULE_86B, CGST_RULE_24, CGST_RULE_88D, CGST_SEC_25, CGST_SEC_16, CGST_SEC_103
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 128.92 ms (HTTP wall 198.21 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** FAIL
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Section 10: Composition levy (Page 38).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86B: Restrictions on use of amount available in electronic credit ledger (Page 230).
 
 **Verified claims:**
 
-1. **Section 10: Composition levy** (page 38, effective 20170701, match 1.0): Top retrieved statutory clause under Section 10: Composition levy (p.38).
-   - Verbatim quote: "Account Number issued under the Income-Tax Act, 1961 (43 of 1961), the registered person"
+1. **Rule 86B: Restrictions on use of amount available in electronic credit ledger** (page 230, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86B: Restrictions on use of amount available in electronic credit ledger (p.230).
+   - Verbatim quote: "(a) the said person or the proprietor or karta or the managing director or any of its two"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_SEC_10 | Section 10: Composition levy | 38 | 20170701 | 99991231 |
-| 2 | CGST_SEC_25 | Section 25: Procedure for registration | 106 | 20170701 | 99991231 |
-| 3 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
-| 4 | CGST_RULE_24 | Rule 24: Migration of persons registered under the existing law. | 136 | 20170701 | 99991231 |
-| 5 | CGST_RULE_88D | Rule 88D: Manner of dealing with difference in input tax credit available in | 239 | 20170701 | 99991231 |
-| 6 | CGST_SEC_51 | Section 51: Tax deduction at source | 240 | 20170701 | 99991231 |
+| 1 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
+| 2 | CGST_RULE_24 | Rule 24: Migration of persons registered under the existing law. | 136 | 20170701 | 99991231 |
+| 3 | CGST_RULE_88D | Rule 88D: Manner of dealing with difference in input tax credit available in | 239 | 20170701 | 99991231 |
+| 4 | CGST_SEC_25 | Section 25: Procedure for registration | 106 | 20170701 | 99991231 |
+| 5 | CGST_SEC_16 | Section 16: Eligibility and conditions for taking input tax credit | 65 | 20170701 | 99991231 |
+| 6 | CGST_SEC_103 | Section 103: Applicability of advance ruling. | 365 | 20170701 | 99991231 |
 
 ---
 
@@ -773,9 +764,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** none (out of scope)
-- **Retrieved citations:** CGST_RULE_3, CGST_RULE_63, CGST_RULE_64, CGST_RULE_61, CGST_SEC_16, CGST_SEC_128A
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.96 ms (HTTP wall 18.26 ms)
+- **Retrieved citations:** CGST_RULE_3, CGST_RULE_109, CGST_RULE_63, CGST_RULE_64, CGST_RULE_108, CGST_SEC_16
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1101.35 ms (HTTP wall 1172.65 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** FAIL
 
@@ -793,11 +784,11 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_RULE_3 | Rule 3: Intimation for composition levy. | 41 | 20170701 | 99991231 |
-| 2 | CGST_RULE_63 | Rule 63: Form and manner of submission of return by non-resident taxable person | 199 | 20170701 | 99991231 |
-| 3 | CGST_RULE_64 | Rule 64: Form and manner of submission of return by persons providing online | 200 | 20170701 | 99991231 |
-| 4 | CGST_RULE_61 | Rule 61: Form and manner of furnishing of return | 194 | 20170701 | 99991231 |
-| 5 | CGST_SEC_16 | Section 16(5): Extended ITC time limit for FY 2017-18 to 2020-21 | 1 | 20240927 | 99991231 |
-| 6 | CGST_SEC_128A | Section 128A: Waiver of interest or penalty for FY 2017-18 to 2019-20 | 1 | 20241101 | 99991231 |
+| 2 | CGST_RULE_109 | Rule 109: Application to the Appellate Authority | 397 | 20170701 | 99991231 |
+| 3 | CGST_RULE_63 | Rule 63: Form and manner of submission of return by non-resident taxable person | 199 | 20170701 | 99991231 |
+| 4 | CGST_RULE_64 | Rule 64: Form and manner of submission of return by persons providing online | 200 | 20170701 | 99991231 |
+| 5 | CGST_RULE_108 | Rule 108: Appeal to the Appellate Authority | 395 | 20170701 | 99991231 |
+| 6 | CGST_SEC_16 | Section 16(5): Extended ITC time limit for FY 2017-18 to 2020-21 | 1 | 20240927 | 99991231 |
 
 ---
 
@@ -805,31 +796,31 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** none (out of scope)
-- **Retrieved citations:** CGST_SEC_152, CGST_SEC_150, CGST_SEC_52, CGST_RULE_80, CGST_SEC_158, CGST_RULE_130
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.42 ms (HTTP wall 14.84 ms)
+- **Retrieved citations:** CGST_SEC_158, CGST_SEC_152, CGST_SEC_158, CGST_RULE_80, CGST_RULE_46, CGST_SEC_150
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1045.85 ms (HTTP wall 1112.64 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** FAIL
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Section 152: Bar on disclosure of information (Page 445).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Section 158: Disclosure of information by a public servant (Page 448).
 
 **Verified claims:**
 
-1. **Section 152: Bar on disclosure of information** (page 445, effective 20170701, match 1.0): Top retrieved statutory clause under Section 152: Bar on disclosure of information (p.445).
-   - Verbatim quote: "(1) No information 1[****]with respect to any matter given for the purposes of section"
+1. **Section 158: Disclosure of information by a public servant** (page 448, effective 20170701, match 1.0): Top retrieved statutory clause under Section 158: Disclosure of information by a public servant (p.448).
+   - Verbatim quote: "servant or any other statutory authority, of his or its powers under any law for the time"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_SEC_152 | Section 152: Bar on disclosure of information | 445 | 20170701 | 99991231 |
-| 2 | CGST_SEC_150 | Section 150: Obligation to furnish information return | 443 | 20170701 | 99991231 |
-| 3 | CGST_SEC_52 | Section 52: Collection of tax at source | 243 | 20170701 | 99991231 |
+| 1 | CGST_SEC_158 | Section 158: Disclosure of information by a public servant | 448 | 20170701 | 99991231 |
+| 2 | CGST_SEC_152 | Section 152: Bar on disclosure of information | 445 | 20170701 | 99991231 |
+| 3 | CGST_SEC_158 | Section 158: Disclosure of information by a public servant | 447 | 20170701 | 99991231 |
 | 4 | CGST_RULE_80 | Rule 80: Annual return | 210 | 20170701 | 99991231 |
-| 5 | CGST_SEC_158 | Section 158: Disclosure of information by a public servant | 447 | 20170701 | 99991231 |
-| 6 | CGST_RULE_130 | Rule 130: Confidentiality of information. | 463 | 20170701 | 99991231 |
+| 5 | CGST_RULE_46 | Rule 46: Tax invoice | 147 | 20170701 | 99991231 |
+| 6 | CGST_SEC_150 | Section 150: Obligation to furnish information return | 443 | 20170701 | 99991231 |
 
 ---
 
@@ -837,9 +828,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** none (out of scope)
-- **Retrieved citations:** CGST_RULE_44A, IGST_SEC_5, CGST_SEC_140, CGST_RULE_117, CGST_SEC_140, CGST_SEC_140
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** exact
-- **Latency:** 2.7 ms (HTTP wall 13.62 ms)
+- **Retrieved citations:** CGST_RULE_44A, CGST_RULE_117, CGST_SEC_140, IGST_SEC_5, CGST_SEC_140, CGST_SEC_42
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rerank_conceptual | **Cache:** miss
+- **Latency:** 1683.63 ms (HTTP wall 1749.73 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** FAIL
 
@@ -857,11 +848,11 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_RULE_44A | Rule 44A: Manner of reversal of credit of Additional duty of Customs in respect of | 99 | 20170701 | 99991231 |
-| 2 | IGST_SEC_5 | Section 5: Levy and collection | 477 | 20170701 | 99991231 |
+| 2 | CGST_RULE_117 | Rule 117: Tax or duty credit carried forward under any existing law or on goods held in | 435 | 20170701 | 99991231 |
 | 3 | CGST_SEC_140 | Section 140: Transitional arrangements for input tax credit | 426 | 20170701 | 99991231 |
-| 4 | CGST_RULE_117 | Rule 117: Tax or duty credit carried forward under any existing law or on goods held in | 435 | 20170701 | 99991231 |
-| 5 | CGST_SEC_140 | Section 140: Transitional arrangements for input tax credit | 426 | 20170701 | 99991231 |
-| 6 | CGST_SEC_140 | Section 140: Transitional arrangements for input tax credit | 425 | 20170701 | 99991231 |
+| 4 | IGST_SEC_5 | Section 5: Levy and collection | 477 | 20170701 | 99991231 |
+| 5 | CGST_SEC_140 | Section 140: Transitional arrangements for input tax credit | 425 | 20170701 | 99991231 |
+| 6 | CGST_SEC_42 | Section 42: Matching, reversal and reclaim of input tax credit. | 178 | 20170701 | 99991231 |
 
 ---
 
@@ -871,28 +862,28 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_86A, CGST_RULE_86B
-- **Retrieved citations:** CGST_RULE_86B, CGST_RULE_86B, CGST_RULE_86A, CGST_RULE_86A
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.99 ms (HTTP wall 16.53 ms)
+- **Retrieved citations:** CGST_RULE_86A, CGST_RULE_86B, CGST_RULE_86B, CGST_RULE_86A
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 89.84 ms (HTTP wall 160.03 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
 **Answer summary:**
 
-[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86B: Restrictions on use of amount available in electronic credit ledger (Page 230).
+[Daily Vertex Budget Cap Reached (0/day) — Offline Extractive Mode] Most relevant provision: Rule 86A: Conditions of use of amount available in electronic credit ledger (Page 230).
 
 **Verified claims:**
 
-1. **Rule 86B: Restrictions on use of amount available in electronic credit ledger** (page 230, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86B: Restrictions on use of amount available in electronic credit ledger (p.230).
-   - Verbatim quote: "Notwithstanding anything contained in these rules, the registered person shall not use the"
+1. **Rule 86A: Conditions of use of amount available in electronic credit ledger** (page 230, effective 20170701, match 1.0): Top retrieved statutory clause under Rule 86A: Conditions of use of amount available in electronic credit ledger (p.230).
+   - Verbatim quote: "the date of imposing such restriction."]"
 
 **Top retrieved clauses:**
 
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
-| 2 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 231 | 20170701 | 99991231 |
-| 3 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
+| 1 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
+| 2 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
+| 3 | CGST_RULE_86B | Rule 86B: Restrictions on use of amount available in electronic credit ledger | 230 | 20170701 | 99991231 |
 | 4 | CGST_RULE_86A | Rule 86A: Conditions of use of amount available in electronic credit ledger | 229 | 20170701 | 99991231 |
 
 ---
@@ -902,8 +893,8 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_128A
 - **Retrieved citations:** CGST_SEC_128A
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.11 ms (HTTP wall 14.63 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 102.75 ms (HTTP wall 169.29 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -929,8 +920,8 @@
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_RULE_47A
 - **Retrieved citations:** CGST_RULE_47A
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.53 ms (HTTP wall 18.79 ms)
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 74.59 ms (HTTP wall 144.72 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -955,9 +946,9 @@
 
 - **As-of date:** current law (no date filter)
 - **Expected citation(s):** CGST_SEC_38
-- **Retrieved citations:** CGST_SEC_38
-- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** exact
-- **Latency:** 2.34 ms (HTTP wall 15.34 ms)
+- **Retrieved citations:** CGST_SEC_38, CGST_SEC_38, CGST_SEC_38, CGST_SEC_38, CGST_SEC_38
+- **Model used:** extractive_budget_guard | **Strategy:** hybrid_rrf_cited | **Cache:** miss
+- **Latency:** 78.3 ms (HTTP wall 153.89 ms)
 - **Verified claims:** 1 | **Rejected:** 0 | **Grounded ratio:** 1.0
 - **Auto result:** PASS
 
@@ -975,5 +966,9 @@
 | Rank | Citation key | Section/Rule | Page | Effective from | Effective to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | CGST_SEC_38 | Section 38: Communication of details of inward supplies and IMS-governed ITC | 1 | 20251001 | 99991231 |
+| 2 | CGST_SEC_38 | Section 38: Communication of details of inward supplies and input tax credit.* | 171 | 20170701 | 99991231 |
+| 3 | CGST_SEC_38 | Section 38: Furnishing details of inward supplies. | 172 | 20170701 | 99991231 |
+| 4 | CGST_SEC_38 | Section 38: Communication of details of inward supplies and input tax credit.* | 171 | 20170701 | 99991231 |
+| 5 | CGST_SEC_38 | Section 38: Furnishing details of inward supplies. | 173 | 20170701 | 99991231 |
 
 ---

@@ -66,6 +66,7 @@ class QdrantHybridStore:
 
         index_specs: list[tuple[str, models.PayloadSchemaType]] = [
             ("tenant_id", models.PayloadSchemaType.KEYWORD),
+            ("doc_id", models.PayloadSchemaType.KEYWORD),
             ("doc_type", models.PayloadSchemaType.KEYWORD),
             ("citation_key", models.PayloadSchemaType.KEYWORD),
             ("is_current", models.PayloadSchemaType.BOOL),

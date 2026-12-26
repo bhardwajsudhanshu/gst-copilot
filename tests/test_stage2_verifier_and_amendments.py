@@ -115,6 +115,30 @@ def test_amendment_extractor_parses_cbic_footnotes() -> None:
     assert edges[1].effective_date == date(2021, 1, 1)
 
 
+def test_amendment_extractor_parses_wrapped_notification_number() -> None:
+    text = (
+        "2 Inserted vide The Finance Act, 2023 dated 31.03.2023, notified through "
+        "Notification No.\n28/2023 – CT dated 31.07.2023 - w.e.f. 01.10.2023."
+    )
+    edges = extract_amendments_from_text("CGST_SEC_122", text)
+    assert len(edges) == 1
+    assert edges[0].source_doc_id == "notif_28_2023_ct"
+    assert edges[0].relation == "inserts"
+    assert edges[0].effective_date == date(2023, 7, 31)
+
+
+def test_amendment_extractor_ignores_standalone_omitted_heading() -> None:
+    text = (
+        "OMITTED\n"
+        "1. Omitted (w.e.f. 01.07.2019) by Notification No. 14/2022 - CT dated 05.07.2022"
+    )
+    edges = extract_amendments_from_text("CGST_RULE_95", text)
+    assert len(edges) == 1
+    assert edges[0].source_doc_id == "notif_14_2022_ct"
+    assert edges[0].relation == "omits"
+    assert edges[0].effective_date == date(2019, 7, 1)
+
+
 def test_amendment_extractor_reads_separated_footnotes() -> None:
     clause_text = "Rule 86B. Restrictions on use of amount available in electronic credit ledger."
     footnotes = (
