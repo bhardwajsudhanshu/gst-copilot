@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import pymupdf
+
+logger = logging.getLogger(__name__)
 
 # Patterns tailored to Indian Bare Acts, NACIN Topic-wise Compilations, Notifications, and Circulars
 RUNNING_HEADER_RE = re.compile(
@@ -34,7 +37,37 @@ PROVISO_OR_EXPLANATION_RE = re.compile(
     r"^(?:\d+\s*\[\s*)?(Provided\s+that|Provided\s+further\s+that|Explanation(?:\s*\d+)?\s*[.:—-])",
     re.IGNORECASE,
 )
-SUBSECTION_RE = re.compile(r"^(?:\d+\s*\[\s*)?(\(\d+[a-z]{0,2}\))\s+")
+SUBSECTION_RE = re.compile(
+    r"^(?:\d{1,3}\s*\[\s*)?(?:\(\s*(?:\d+[a-z]{0,2}|[a-z]{1,4})\s*\))\s*",
+    re.IGNORECASE,
+)
+NUMBERED_SUBSECTION_RE = re.compile(r"^(?:\d{1,3}\s*\[\s*)?\(\s*\d{1,3}\s*\)")
+LETTERED_ITEM_RE = re.compile(
+    r"^(?:\d{1,3}\s*\[\s*)?\(\s*(?:\d{1,3}[a-z]{1,2}|[a-z]{1,4})\s*\)",
+    re.IGNORECASE,
+)
+FOOTNOTE_LINE_RE = re.compile(
+    r"^\s*(?:\[\s*)?\d{1,2}\s*(?:\]|[\.\)])?\s*[*\u2020]?\s*"
+    r"(?:Inserted|Substituted|Omitted|Deleted)\b",
+    re.IGNORECASE,
+)
+LEADING_FOOTNOTE_MARKER_RE = re.compile(r"^\s*\d{1,2}\s*\[\s*(?=[A-Z(\[])")
+
+
+def _is_footnote_line(text: str) -> bool:
+    """Return True for bare-act/CBIC amendment footnote lines separated from operative text."""
+    return bool(FOOTNOTE_LINE_RE.match(text.strip()))
+
+
+def _looks_like_list_lead_in(text: str) -> bool:
+    """Return True when a line introduces a following list (ends with dash/colon or 'namely')."""
+    stripped = text.strip()
+    lowered = stripped.lower()
+    return (
+        stripped.endswith(("-", ":", ":-", "\u2013", "\u2014"))
+        or "namely" in lowered
+        or "following" in lowered
+    )
 
 IGST_ACT_HEADER_RE = re.compile(r"^IGST\s+Act,?\s*2017$", re.IGNORECASE)
 IGST_RULES_HEADER_RE = re.compile(r"^IGST\s+RULES,?(?:\s*2017)?$", re.IGNORECASE)
@@ -81,6 +114,8 @@ class _LineSpan:
     y0: float
     x1: float
     y1: float
+    font_size: float = 0.0
+    is_italic: bool = False
 
 
 @dataclass(slots=True)
@@ -96,6 +131,7 @@ class LegalChunk:
     parent_heading: str
     page_no: int
     clause_text: str
+    footnotes: str = ""
     bboxes: list[BoundingBox] = field(default_factory=list)
     text_sha256: str = ""
 
@@ -154,9 +190,91 @@ def _merge_line_bboxes(lines: list[_LineSpan]) -> list[BoundingBox]:
 class LegalPDFChunker:
     """Parses GST PDFs by Section/Rule/Schedule/Proviso while preserving page bounding boxes."""
 
-    def __init__(self, max_chunk_chars: int = 1800, min_chunk_chars: int = 120) -> None:
+    def __init__(
+        self,
+        max_chunk_chars: int = 1800,
+        min_chunk_chars: int = 120,
+        enable_ocr: bool = True,
+        ocr_language: str = "eng",
+        ocr_dpi: int = 200,
+    ) -> None:
         self.max_chunk_chars = max_chunk_chars
         self.min_chunk_chars = min_chunk_chars
+        self.enable_ocr = enable_ocr
+        self.ocr_language = ocr_language
+        self.ocr_dpi = ocr_dpi
+        self._ocr_warned = False
+
+    @staticmethod
+    def _lines_from_page_dict(
+        page_dict: dict[str, Any], page_no: int, width: float, height: float
+    ) -> list[_LineSpan]:
+        """Convert a PyMuPDF page dict into cleaned _LineSpan records with geometry."""
+        page_lines: list[_LineSpan] = []
+        for block in page_dict.get("blocks", []):
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                spans = line.get("spans", [])
+                text = "".join(span.get("text", "") for span in spans).strip()
+                text = re.sub(r"\s+", " ", text)
+                if not text:
+                    continue
+                if RUNNING_HEADER_RE.match(text):
+                    continue
+                if re.fullmatch(r"(?:Page\s*)?\d{1,4}(?:\s+of\s+\d{1,4})?", text, re.I):
+                    continue
+                text = LEADING_FOOTNOTE_MARKER_RE.sub("", text).strip()
+                if not text:
+                    continue
+                bbox = line.get("bbox", (0.0, 0.0, 0.0, 0.0))
+                nonempty_spans = [sp for sp in spans if sp.get("text", "").strip()]
+                size_values = [float(sp.get("size", 0.0)) for sp in nonempty_spans]
+                is_italic = bool(nonempty_spans) and all(
+                    "italic" in str(sp.get("font", "")).lower()
+                    or "oblique" in str(sp.get("font", "")).lower()
+                    for sp in nonempty_spans
+                )
+                page_lines.append(
+                    _LineSpan(
+                        page_no=page_no,
+                        page_width=float(width),
+                        page_height=float(height),
+                        text=text,
+                        x0=float(bbox[0]),
+                        y0=float(bbox[1]),
+                        x1=float(bbox[2]),
+                        y1=float(bbox[3]),
+                        font_size=max(size_values) if size_values else 0.0,
+                        is_italic=is_italic,
+                    )
+                )
+        return page_lines
+
+    def _extract_page_ocr(
+        self, page: pymupdf.Page, page_no: int, width: float, height: float
+    ) -> list[_LineSpan]:
+        """Run optional Tesseract OCR for a page with no selectable text layer."""
+        if not self.enable_ocr:
+            return []
+        try:
+            textpage = page.get_textpage_ocr(
+                language=self.ocr_language,
+                dpi=self.ocr_dpi,
+                full=True,
+            )
+            page_dict = page.get_text("dict", textpage=textpage, sort=True)
+            return self._lines_from_page_dict(page_dict, page_no, width, height)
+        except Exception as exc:
+            if not self._ocr_warned:
+                logger.warning(
+                    "OCR fallback unavailable for scanned page %s (install Tesseract + "
+                    "tessdata to enable OCR): %s",
+                    page_no,
+                    exc,
+                )
+                self._ocr_warned = True
+            return []
 
     def extract_lines(self, pdf_path: Path) -> list[_LineSpan]:
         """Extract clean lines and bounding boxes from all pages using PyMuPDF."""
@@ -165,32 +283,14 @@ class LegalPDFChunker:
             for page_idx, page in enumerate(doc, start=1):
                 rect = page.rect
                 page_dict = page.get_text("dict", sort=True)
-                for block in page_dict.get("blocks", []):
-                    if block.get("type") != 0:
-                        continue
-                    for line in block.get("lines", []):
-                        spans = line.get("spans", [])
-                        text = "".join(span.get("text", "") for span in spans).strip()
-                        text = re.sub(r"\s+", " ", text)
-                        if not text:
-                            continue
-                        if RUNNING_HEADER_RE.match(text):
-                            continue
-                        if re.fullmatch(r"(?:Page\s*)?\d{1,4}(?:\s+of\s+\d{1,4})?", text, re.I):
-                            continue
-                        bbox = line.get("bbox", (0.0, 0.0, 0.0, 0.0))
-                        lines.append(
-                            _LineSpan(
-                                page_no=page_idx,
-                                page_width=float(rect.width),
-                                page_height=float(rect.height),
-                                text=text,
-                                x0=float(bbox[0]),
-                                y0=float(bbox[1]),
-                                x1=float(bbox[2]),
-                                y1=float(bbox[3]),
-                            )
-                        )
+                page_lines = self._lines_from_page_dict(
+                    page_dict, page_idx, float(rect.width), float(rect.height)
+                )
+                if not page_lines:
+                    page_lines = self._extract_page_ocr(
+                        page, page_idx, float(rect.width), float(rect.height)
+                    )
+                lines.extend(page_lines)
         return lines
 
     def chunk_pdf(
@@ -238,18 +338,33 @@ class LegalPDFChunker:
             nonlocal chunk_counter, buffer_lines
             if not buffer_lines:
                 return
-            full_text = "\n".join(ln.text for ln in buffer_lines).strip()
+            footnote_lines: list[str] = []
+            body_lines: list[_LineSpan] = []
+            in_footnote = False
+            for ln in buffer_lines:
+                if _is_footnote_line(ln.text):
+                    in_footnote = True
+                    footnote_lines.append(ln.text)
+                elif in_footnote and ln.is_italic:
+                    footnote_lines.append(ln.text)
+                else:
+                    in_footnote = False
+                    body_lines.append(ln)
+            full_text = "\n".join(ln.text for ln in body_lines).strip()
             if len(full_text) < 20:
                 buffer_lines = []
                 return
 
-            sub_groups = self._split_oversized_lines(buffer_lines)
+            sub_groups = self._split_oversized_lines(body_lines)
             for part_idx, group in enumerate(sub_groups, start=1):
                 chunk_counter += 1
                 group_text = "\n".join(ln.text for ln in group).strip()
                 suffix = f"_p{part_idx}" if len(sub_groups) > 1 else ""
                 chunk_id = (
                     f"{doc_id}_v{version_num}_{current_citation_key}_{chunk_counter:04d}{suffix}"
+                )
+                chunk_footnotes = (
+                    "\n".join(footnote_lines) if part_idx == len(sub_groups) else ""
                 )
                 chunks.append(
                     LegalChunk(
@@ -262,6 +377,7 @@ class LegalPDFChunker:
                         parent_heading=current_chapter,
                         page_no=group[0].page_no,
                         clause_text=group_text,
+                        footnotes=chunk_footnotes,
                         bboxes=_merge_line_bboxes(group),
                     )
                 )
@@ -377,30 +493,131 @@ class LegalPDFChunker:
         flush_buffer()
         return chunks
 
+    def _split_by_lines(self, lines: list[_LineSpan]) -> list[list[_LineSpan]]:
+        """Last-resort line-cap split for a single boundary unit larger than the cap."""
+        groups: list[list[_LineSpan]] = []
+        current: list[_LineSpan] = []
+        current_len = 0
+        for ln in lines:
+            ln_len = len(ln.text) + 1
+            if current and current_len + ln_len > self.max_chunk_chars:
+                groups.append(current)
+                current = []
+                current_len = 0
+            current.append(ln)
+            current_len += ln_len
+        if current:
+            groups.append(current)
+        return groups
+
+    def _pack_units(self, units: list[list[_LineSpan]]) -> list[list[_LineSpan]]:
+        """Greedily pack boundary-aligned units up to the cap without breaking a unit."""
+        groups: list[list[_LineSpan]] = []
+        current: list[_LineSpan] = []
+        current_len = 0
+        for unit in units:
+            unit_len = sum(len(ln.text) + 1 for ln in unit)
+            if unit_len > self.max_chunk_chars:
+                if current:
+                    groups.append(current)
+                    current = []
+                    current_len = 0
+                groups.extend(self._split_oversized_unit(unit))
+                continue
+            if current and current_len + unit_len > self.max_chunk_chars:
+                groups.append(current)
+                current = []
+                current_len = 0
+            current.extend(unit)
+            current_len += unit_len
+        if current:
+            groups.append(current)
+        return groups
+
+    def _split_oversized_unit(self, unit: list[_LineSpan]) -> list[list[_LineSpan]]:
+        """Split an oversized unit at inner boundaries (e.g. lists), line-cap as last resort."""
+        sub_units: list[list[_LineSpan]] = []
+        current: list[_LineSpan] = []
+        for ln in unit:
+            is_boundary = bool(
+                PROVISO_OR_EXPLANATION_RE.match(ln.text)
+                or NUMBERED_SUBSECTION_RE.match(ln.text)
+                or LETTERED_ITEM_RE.match(ln.text)
+            )
+            if current and is_boundary:
+                sub_units.append(current)
+                current = []
+            current.append(ln)
+        if current:
+            sub_units.append(current)
+
+        groups: list[list[_LineSpan]] = []
+        current_group: list[_LineSpan] = []
+        current_len = 0
+        for sub in sub_units:
+            sub_len = sum(len(ln.text) + 1 for ln in sub)
+            if sub_len > self.max_chunk_chars:
+                if current_group:
+                    groups.append(current_group)
+                    current_group = []
+                    current_len = 0
+                groups.extend(self._split_by_lines(sub))
+                continue
+            if current_group and current_len + sub_len > self.max_chunk_chars:
+                groups.append(current_group)
+                current_group = []
+                current_len = 0
+            current_group.extend(sub)
+            current_len += sub_len
+        if current_group:
+            groups.append(current_group)
+        return groups
+
     def _split_oversized_lines(self, lines: list[_LineSpan]) -> list[list[_LineSpan]]:
-        """Split oversized sections cleanly on Proviso, Explanation, or Sub-section boundaries."""
+        """Split oversized clauses at legal boundaries, never in the middle of a list item.
+
+        Natural units start at sub-sections (``(1)``, ``(aa)``, ``(i)``), provisos, and
+        Explanations. Consecutive lettered/roman list items stay together in one block; blocks are
+        greedily packed up to ``max_chunk_chars`` so every new chunk starts at a legal boundary.
+        Only a single boundary unit larger than the cap is split (at inner list boundaries first,
+        then by lines as a last resort).
+        """
         total_len = sum(len(ln.text) + 1 for ln in lines)
         if total_len <= self.max_chunk_chars:
             return [lines]
 
-        groups: list[list[_LineSpan]] = []
-        current: list[_LineSpan] = []
-        current_len = 0
-
+        blocks: list[list[_LineSpan]] = []
+        block_is_list: list[bool] = []
         for ln in lines:
+            is_lettered = bool(LETTERED_ITEM_RE.match(ln.text))
             is_boundary = bool(
-                PROVISO_OR_EXPLANATION_RE.match(ln.text) or SUBSECTION_RE.match(ln.text)
+                PROVISO_OR_EXPLANATION_RE.match(ln.text)
+                or NUMBERED_SUBSECTION_RE.match(ln.text)
+                or is_lettered
             )
-            too_long = current_len + len(ln.text) > self.max_chunk_chars
-            soft_boundary = is_boundary and current_len > self.max_chunk_chars * 0.6
-            if current and current_len >= self.min_chunk_chars and (too_long or soft_boundary):
-                groups.append(current)
-                current = []
-                current_len = 0
-
-            current.append(ln)
-            current_len += len(ln.text) + 1
-
-        if current:
-            groups.append(current)
-        return groups
+            if not is_boundary:
+                if blocks:
+                    blocks[-1].append(ln)
+                else:
+                    blocks.append([ln])
+                    block_is_list.append(False)
+            elif is_lettered and blocks and block_is_list[-1]:
+                blocks[-1].append(ln)
+            elif is_lettered and blocks:
+                lead_in: list[_LineSpan] = []
+                if blocks[-1] and _looks_like_list_lead_in(blocks[-1][-1].text):
+                    prev_len = sum(len(item.text) + 1 for item in blocks[-1])
+                    if prev_len <= 700:
+                        lead_in = blocks.pop()
+                        block_is_list.pop()
+                    else:
+                        lead_in = [blocks[-1].pop()]
+                        if not blocks[-1]:
+                            blocks.pop()
+                            block_is_list.pop()
+                blocks.append([*lead_in, ln])
+                block_is_list.append(True)
+            else:
+                blocks.append([ln])
+                block_is_list.append(is_lettered)
+        return self._pack_units(blocks)

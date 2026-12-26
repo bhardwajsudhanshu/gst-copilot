@@ -142,6 +142,7 @@ async def ingest_pdf(
                         "page_no": chunk.page_no,
                         "bboxes": [b.to_dict() for b in chunk.bboxes],
                         "text": chunk.clause_text,
+                        "footnotes": chunk.footnotes,
                     },
                 )
             )
@@ -186,6 +187,7 @@ async def ingest_pdf(
                     page_no=chunk.page_no,
                     bbox_json=[b.to_dict() for b in chunk.bboxes],
                     clause_text=chunk.clause_text,
+                    footnotes=chunk.footnotes,
                 )
             )
         await session.commit()

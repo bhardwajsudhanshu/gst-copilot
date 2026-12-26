@@ -10,7 +10,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi.testclient import TestClient
 
 from gst_copilot.api.main import app, state
-from gst_copilot.ingestion.amendment_extractor import extract_amendments_from_text
+from gst_copilot.ingestion.amendment_extractor import (
+    extract_amendments_for_provision,
+    extract_amendments_from_text,
+)
 from gst_copilot.llm.client import GeminiSynthesisClient, _extractive_fallback
 from gst_copilot.llm.verifier import ClaimDraft, verify_claims_against_clauses
 from gst_copilot.retrieval.search import ParsedGSTQuery, RetrievedClause, SearchResponse
@@ -110,6 +113,18 @@ def test_amendment_extractor_parses_cbic_footnotes() -> None:
     assert edges[1].source_doc_id == "notif_94_2020_ct"
     assert edges[1].relation == "inserts"
     assert edges[1].effective_date == date(2021, 1, 1)
+
+
+def test_amendment_extractor_reads_separated_footnotes() -> None:
+    clause_text = "Rule 86B. Restrictions on use of amount available in electronic credit ledger."
+    footnotes = (
+        "1 Substituted (w.e.f. 01.10.2022) vide Notification No. 19/2022- CT dated 28.09.2022."
+    )
+    edges = extract_amendments_for_provision("CGST_RULE_86B", clause_text, footnotes)
+    assert len(edges) == 1
+    assert edges[0].source_doc_id == "notif_19_2022_ct"
+    assert edges[0].effective_date == date(2022, 10, 1)
+    assert extract_amendments_for_provision("CGST_RULE_86B", clause_text) == []
 
 
 async def test_ask_and_stream_endpoints_with_mocked_retrieval() -> None:

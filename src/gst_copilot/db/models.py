@@ -89,6 +89,7 @@ class ProvisionVersion(Base):
     page_no: Mapped[int] = mapped_column(Integer, nullable=False)
     bbox_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     clause_text: Mapped[str] = mapped_column(Text, nullable=False)
+    footnotes: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

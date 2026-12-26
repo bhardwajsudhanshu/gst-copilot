@@ -106,19 +106,33 @@ def extract_amendments_from_text(
     return results
 
 
+def extract_amendments_for_provision(
+    citation_key: str, clause_text: str, footnotes: str = ""
+) -> list[ExtractedAmendment]:
+    """Parse amendment citations from operative clause text plus separated footnotes."""
+    combined = "\n".join(part for part in (clause_text, footnotes) if part)
+    return extract_amendments_from_text(citation_key, combined)
+
+
 async def backfill_amendments_from_db() -> int:
     """Scan existing ProvisionVersion clauses and populate LegalDocument stubs + AmendmentEdges."""
     factory = get_session_factory()
     async with factory() as session:
         rows = (
             await session.execute(
-                select(ProvisionVersion.citation_key, ProvisionVersion.clause_text)
+                select(
+                    ProvisionVersion.citation_key,
+                    ProvisionVersion.clause_text,
+                    ProvisionVersion.footnotes,
+                )
             )
         ).all()
 
         extracted: list[ExtractedAmendment] = []
-        for citation_key, clause_text in rows:
-            extracted.extend(extract_amendments_from_text(citation_key, clause_text))
+        for citation_key, clause_text, footnotes in rows:
+            extracted.extend(
+                extract_amendments_for_provision(citation_key, clause_text, footnotes or "")
+            )
 
         if not extracted:
             return 0

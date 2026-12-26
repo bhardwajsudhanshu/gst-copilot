@@ -93,6 +93,90 @@ def test_deterministic_query_parser_explicit_date_and_igst() -> None:
     assert parsed.act_hint == "IGST"
 
 
+def test_legal_chunker_separates_footnotes_from_clause_text(tmp_path: Path) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    body_lines = [
+        "CHAPTER V - INPUT TAX CREDIT",
+        "16. Eligibility and conditions for taking input tax credit.",
+        "(1) Every registered person shall be entitled to take credit of input tax charged.",
+        "Provided that the registered person shall furnish details of the invoice.",
+    ]
+    y = 72
+    for text in body_lines:
+        page.insert_text((72, y), text, fontsize=10)
+        y += 18
+    page.insert_text(
+        (72, y),
+        "1 Substituted (w.e.f. 01.10.2022) vide Notification No. 19/2022-CT dated 28.09.2022.",
+        fontsize=8,
+    )
+    y += 14
+    page.insert_text(
+        (72, y),
+        "read with Notification No. 20/2022-CT dated 28.09.2022.",
+        fontsize=8,
+        fontname="heit",
+    )
+    pdf_path = tmp_path / "with_footnote.pdf"
+    doc.save(pdf_path)
+    doc.close()
+
+    chunks = LegalPDFChunker().chunk_pdf(
+        pdf_path=pdf_path,
+        doc_id="cgst_act_footnote",
+        doc_type="cgst_act",
+        act_or_rule="CGST Act 2017",
+    )
+
+    assert len(chunks) == 1
+    chunk = chunks[0]
+    assert chunk.citation_key == "CGST_SEC_16"
+    assert "Every registered person" in chunk.clause_text
+    assert "Substituted" not in chunk.clause_text
+    assert "Notification No. 19/2022" not in chunk.clause_text
+    assert "Substituted (w.e.f. 01.10.2022)" in chunk.footnotes
+    assert "read with Notification No. 20/2022-CT" in chunk.footnotes
+
+
+def test_legal_chunker_keeps_list_lead_in_with_items(tmp_path: Path) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    lines = [
+        "Rule 86B. Restrictions on use of amount available in electronic credit ledger.-",
+        "(1) Notwithstanding anything contained in these rules, the registered person shall not",
+        "use the amount available in electronic credit ledger to discharge his liability towards",
+        "output tax in excess of ninety-nine per cent. of such tax liability, in cases where the",
+        "value of taxable supply in a month exceeds fifty lakh rupees:",
+        "Provided that the said restriction shall not apply where -",
+        "(a) the said person or the proprietor or karta or the managing director or any of its",
+        "two partners have suffered an aggregate turnover of up to two crore rupees;",
+        "(b) the registered person availed of Input Tax Credit in respect of Input Service",
+        "Distributor;",
+    ]
+    y = 72
+    for text in lines:
+        page.insert_text((72, y), text, fontsize=10)
+        y += 18
+    pdf_path = tmp_path / "rule_86b.pdf"
+    doc.save(pdf_path)
+    doc.close()
+
+    chunks = LegalPDFChunker(max_chunk_chars=560).chunk_pdf(
+        pdf_path=pdf_path,
+        doc_id="cgst_rules_86b",
+        doc_type="cgst_rule",
+        act_or_rule="CGST Rules 2017",
+    )
+
+    assert len(chunks) == 2
+    assert chunks[0].citation_key == "CGST_RULE_86B"
+    assert chunks[0].clause_text.endswith("fifty lakh rupees:")
+    assert chunks[1].clause_text.startswith("Provided that")
+    assert "(a)" in chunks[1].clause_text
+    assert "(b)" in chunks[1].clause_text
+
+
 def test_legal_chunker_ignores_wrapped_lowercase_section_references(tmp_path: Path) -> None:
     doc = pymupdf.open()
     page = doc.new_page()

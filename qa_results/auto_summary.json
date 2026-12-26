@@ -1,0 +1,12 @@
+{
+  "total": 30,
+  "auto_pass": 25,
+  "in_scope_total": 26,
+  "in_scope_auto_pass": 25,
+  "out_of_scope_total": 4,
+  "out_of_scope_refused": 0,
+  "budget_after": {
+    "llm_calls_today": 29,
+    "max_llm_calls_per_day": 0
+  }
+}
